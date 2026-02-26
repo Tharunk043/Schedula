@@ -1,13 +1,14 @@
 package com.example.shedula.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import com.example.shedula.ui.screens.*
-import com.example.shedula.viewmodel.AppointmentsViewModel
+import com.example.shedula.viewmodel.*
 
 @Composable
 fun SchedulaNavGraph(
@@ -15,8 +16,9 @@ fun SchedulaNavGraph(
     startDestination: String = Screen.Login.route
 ) {
 
-    // 🔥 ONE SHARED INSTANCE FOR ENTIRE NAVGRAPH
+    // 🔥 SHARED INSTANCES FOR ENTIRE NAVGRAPH
     val appointmentsViewModel: AppointmentsViewModel = viewModel()
+    val profileViewModel: ProfileViewModel = viewModel()
 
     NavHost(
         navController = navController,
@@ -64,33 +66,120 @@ fun SchedulaNavGraph(
             )
         }
 
-        // ── Booking ───────────────────────────────────────────
         composable(
             route = Screen.Booking.route,
-            arguments = listOf(navArgument("doctorId") { type = NavType.StringType })
+            arguments = listOf(
+                navArgument("doctorId") { type = NavType.StringType },
+                navArgument("rescheduleId") { 
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            )
         ) { backStack ->
             val doctorId = backStack.arguments?.getString("doctorId") ?: return@composable
+            val rescheduleId = backStack.arguments?.getString("rescheduleId")
+            val bookingVm: BookingViewModel = viewModel()
+
+            // 🔥 Load rescheduling data if ID exists
+            LaunchedEffect(rescheduleId) {
+                if (rescheduleId != null) {
+                    bookingVm.loadRescheduleData(rescheduleId)
+                }
+            }
 
             BookingScreen(
                 doctorId = doctorId,
                 onBack = { navController.popBackStack() },
-                onPatientDetails = {
-                    navController.navigate(Screen.PatientDetails.createRoute(it))
-                }
+                onViewAppointments = {
+                    navController.navigate(Screen.MyAppointments.route) {
+                        popUpTo(Screen.SearchDoctor.route)
+                    }
+                },
+                onPatientDetails = { mode ->
+                    val appointmentId = bookingVm.uiState.value.createdAppointmentId ?: ""
+                    if (mode == "reschedule") {
+                        // 🚀 Directly to success for reschedule
+                        navController.navigate(Screen.BookingSuccess.createRoute(appointmentId, isReschedule = true))
+                    } else {
+                        navController.navigate(Screen.PatientDetails.createRoute(appointmentId, mode))
+                    }
+                },
+                vm = bookingVm
             )
         }
 
         // ── Patient Details ───────────────────────────────────
         composable(
             route = Screen.PatientDetails.route,
-            arguments = listOf(navArgument("appointmentId") { type = NavType.StringType })
-        ) {
+            arguments = listOf(
+                navArgument("appointmentId") { type = NavType.StringType },
+                navArgument("mode") { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+            val appointmentId = backStackEntry.arguments?.getString("appointmentId") ?: ""
+            val mode = backStackEntry.arguments?.getString("mode") ?: "new"
             PatientDetailsScreen(
+                appointmentId = appointmentId,
+                mode = mode,
                 onBack = { navController.popBackStack() },
-                onPaymentDone = {
+                onComplete = {
+                    navController.navigate(Screen.ReviewDetails.createRoute(appointmentId))
+                }
+            )
+        }
+
+        // ── Review Details ────────────────────────────────────
+        composable(
+            route = Screen.ReviewDetails.route,
+            arguments = listOf(navArgument("appointmentId") { type = NavType.StringType })
+        ) { backStack ->
+            val appointmentId = backStack.arguments?.getString("appointmentId") ?: ""
+            ReviewDetailsScreen(
+                appointmentId = appointmentId,
+                onBack = { navController.popBackStack() },
+                onPaymentSuccess = { id ->
+                    navController.navigate(Screen.BookingSuccess.createRoute(id)) {
+                        popUpTo(Screen.Booking.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        // ── Booking Success ───────────────────────────────────
+        composable(
+            route = Screen.BookingSuccess.route,
+            arguments = listOf(
+                navArgument("appointmentId") { type = NavType.StringType },
+                navArgument("isReschedule") { 
+                    type = NavType.BoolType
+                    defaultValue = false
+                }
+            )
+        ) { backStack ->
+            val appointmentId = backStack.arguments?.getString("appointmentId") ?: ""
+            val isReschedule = backStack.arguments?.getBoolean("isReschedule") ?: false
+            BookingSuccessScreen(
+                appointmentId = appointmentId,
+                isReschedule = isReschedule,
+                onViewAppointments = {
                     navController.navigate(Screen.MyAppointments.route) {
                         popUpTo(Screen.SearchDoctor.route)
                     }
+                }
+            )
+        }
+
+        composable(
+            route = Screen.AppointmentCancellation.route,
+            arguments = listOf(navArgument("appointmentId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val appointmentId = backStackEntry.arguments?.getString("appointmentId") ?: ""
+            AppointmentCancellationScreen(
+                appointmentId = appointmentId,
+                onBack = { navController.popBackStack() },
+                onConfirm = {
+                    navController.popBackStack(Screen.MyAppointments.route, false)
                 }
             )
         }
@@ -135,9 +224,9 @@ fun SchedulaNavGraph(
                     appointmentsViewModel.cancelAppointment(appointmentId)
                 },
                 onReschedule = { doctorId ->
-                    navController.navigate(Screen.Booking.createRoute(doctorId))
+                    navController.navigate(Screen.Booking.createRoute(doctorId, appointmentId))
                 },
-                onFeedback = { id ->
+                onFeedback = { id, _ ->
                     navController.navigate(Screen.Feedback.createRoute(id))
                 },
                 onChat = { doctorId ->
@@ -148,6 +237,29 @@ fun SchedulaNavGraph(
                 },
                 onNavigate = { route -> safeNavigate(navController, route) }
             )
+        }
+
+        // ── Feedback ──────────────────────────────────────────
+        composable(
+            route = Screen.Feedback.route,
+            arguments = listOf(navArgument("appointmentId") { type = NavType.StringType })
+        ) { backStack ->
+            val appointmentId = backStack.arguments?.getString("appointmentId") ?: ""
+            FeedbackScreen(
+                appointmentId = appointmentId,
+                onBack = { navController.popBackStack() },
+                onDone = {
+                    navController.navigate(Screen.MyAppointments.route) {
+                        popUpTo(Screen.MyAppointments.route) { inclusive = true }
+                    }
+                },
+                vm = appointmentsViewModel
+            )
+        }
+
+        // ── Rate App ──────────────────────────────────────────
+        composable(route = Screen.RateApp.route) {
+            RateAppScreen(onBack = { navController.popBackStack() })
         }
 
         // ── Reminders ─────────────────────────────────────────
@@ -179,26 +291,19 @@ fun SchedulaNavGraph(
             ChatScreen(doctorId = doctorId, onBack = { navController.popBackStack() })
         }
 
-        composable(Screen.Feedback.route,
-            arguments = listOf(navArgument("appointmentId") { type = NavType.StringType })
-        ) { backStack ->
-            val appointmentId = backStack.arguments?.getString("appointmentId") ?: return@composable
-            FeedbackScreen(appointmentId, onBack = { navController.popBackStack() }, onDone = { navController.popBackStack() })
-        }
-
         composable(Screen.Profile.route) {
             ProfileScreen(
                 onBack = { navController.popBackStack() },
-                onNavigate = { route -> safeNavigate(navController, route) }
+                onNavigate = { route -> safeNavigate(navController, route) },
+                vm = profileViewModel
             )
         }
 
-        composable(Screen.RateApp.route) {
-            RateAppScreen(onBack = { navController.popBackStack() })
-        }
-
         composable(Screen.PersonalInformation.route) {
-            PersonalInformationScreen(onBack = { navController.popBackStack() })
+            PersonalInformationScreen(
+                onBack = { navController.popBackStack() },
+                vm = profileViewModel
+            )
         }
 
         composable(Screen.Support.route) {
@@ -207,6 +312,27 @@ fun SchedulaNavGraph(
 
         composable(Screen.FamilyManagement.route) {
             FamilyManagementScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Screen.SavedAddresses.route) {
+            SavedAddressScreen(
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable("privacy_policy") {
+            PrivacyPolicyScreen(
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable("about_us") {
+            AboutUsScreen(
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable("terms_conditions") {
+            TermsConditionsScreen(
+                onBack = { navController.popBackStack() }
+            )
         }
 
     }

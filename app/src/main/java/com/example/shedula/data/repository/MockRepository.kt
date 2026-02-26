@@ -1,6 +1,7 @@
 package com.example.shedula.data.repository
 
 import com.example.shedula.data.model.*
+import com.example.shedula.R
 
 object MockRepository {
 
@@ -18,6 +19,7 @@ object MockRepository {
             services = listOf("ECHO", "TMT", "Angioplasty", "Holter Monitoring"),
             fee = 800,
             imageInitials = "AS",
+            imageResId = R.drawable.doctor_placeholder,
             availableToday = true,
             location = "Bangalore",
             languages = listOf("English", "Hindi")
@@ -35,6 +37,7 @@ object MockRepository {
             services = listOf("Joint Replacement", "Arthroscopy", "Fracture Care"),
             fee = 1000,
             imageInitials = "RV",
+            imageResId = R.drawable.doctor_placeholder,
             availableToday = false,
             location = "Delhi",
             languages = listOf("English", "Hindi")
@@ -52,6 +55,7 @@ object MockRepository {
             services = listOf("Skin Allergy", "Acne Treatment", "Laser Therapy"),
             fee = 600,
             imageInitials = "PR",
+            imageResId = R.drawable.doctor_placeholder,
             availableToday = true,
             location = "Hyderabad",
             languages = listOf("English", "Telugu")
@@ -69,6 +73,7 @@ object MockRepository {
             services = listOf("EEG", "Stroke Care", "Migraine Treatment"),
             fee = 900,
             imageInitials = "VI",
+            imageResId = R.drawable.doctor_placeholder,
             availableToday = true,
             location = "Chennai",
             languages = listOf("English", "Tamil")
@@ -87,6 +92,7 @@ object MockRepository {
             services = listOf("Vaccination", "Newborn Care", "Child Nutrition"),
             fee = 700,
             imageInitials = "MK",
+            imageResId = R.drawable.doctor_placeholder,
             availableToday = true,
             location = "Mumbai",
             languages = listOf("English", "Hindi")
@@ -105,6 +111,7 @@ object MockRepository {
             services = listOf("Pregnancy Care", "PCOS Treatment", "Infertility"),
             fee = 850,
             imageInitials = "SN",
+            imageResId = R.drawable.doctor_placeholder,
             availableToday = false,
             location = "Bangalore",
             languages = listOf("English", "Malayalam")
@@ -123,6 +130,7 @@ object MockRepository {
             services = listOf("Fever", "Diabetes Care", "Hypertension"),
             fee = 500,
             imageInitials = "AM",
+            imageResId = R.drawable.doctor_placeholder,
             availableToday = true,
             location = "Delhi",
             languages = listOf("English", "Hindi")
@@ -141,6 +149,7 @@ object MockRepository {
             services = listOf("Sinus Surgery", "Hearing Test", "Tonsillitis"),
             fee = 650,
             imageInitials = "RD",
+            imageResId = R.drawable.doctor_placeholder,
             availableToday = true,
             location = "Hyderabad",
             languages = listOf("English", "Hindi")
@@ -159,6 +168,7 @@ object MockRepository {
             services = listOf("Anxiety Treatment", "Depression Care", "Therapy"),
             fee = 1200,
             imageInitials = "KJ",
+            imageResId = R.drawable.doctor_placeholder,
             availableToday = false,
             location = "Pune",
             languages = listOf("English", "Hindi")
@@ -177,6 +187,7 @@ object MockRepository {
             services = listOf("Endoscopy", "Liver Care", "IBS Treatment"),
             fee = 950,
             imageInitials = "SK",
+            imageResId = R.drawable.doctor_placeholder,
             availableToday = true,
             location = "Chennai",
             languages = listOf("English", "Tamil")
@@ -195,6 +206,7 @@ object MockRepository {
             services = listOf("Cataract Surgery", "Retina Care", "Eye Checkup"),
             fee = 700,
             imageInitials = "NS",
+            imageResId = R.drawable.doctor_placeholder,
             availableToday = true,
             location = "Coimbatore",
             languages = listOf("English", "Hindi")
@@ -213,6 +225,7 @@ object MockRepository {
             services = listOf("Kidney Stones", "Prostate Care", "UTI Treatment"),
             fee = 1000,
             imageInitials = "IK",
+            imageResId = R.drawable.doctor_placeholder,
             availableToday = false,
             location = "Gurgaon",
             languages = listOf("English", "Hindi")
@@ -231,6 +244,7 @@ object MockRepository {
             services = listOf("Diabetes Care", "Thyroid Treatment", "Hormonal Therapy"),
             fee = 900,
             imageInitials = "AR",
+            imageResId = R.drawable.doctor_placeholder,
             availableToday = true,
             location = "Bangalore",
             languages = listOf("English", "Hindi")
@@ -309,3 +323,4 @@ object MockRepository {
                     it.specialization.contains(query, true)
         }
 }
+

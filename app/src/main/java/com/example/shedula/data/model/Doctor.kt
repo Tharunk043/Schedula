@@ -8,11 +8,12 @@ data class Doctor(
     val rating: Double,
     val reviewCount: Int,
     val experience: Int,
-    val patientCount: Int,          // ✅ ADD THIS
+    val patientCount: Int,
     val about: String,
     val services: List<String>,
     val fee: Int,
     val imageInitials: String,
+    val imageResId: Int? = null,
     val availableToday: Boolean = true,
     val location: String,
     val languages: List<String>

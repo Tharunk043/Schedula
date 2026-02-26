@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import androidx.lifecycle.viewModelScope
 import com.example.shedula.ui.screens.AppointmentStore
+import java.text.SimpleDateFormat
+import java.util.*
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Login ViewModel
@@ -150,6 +152,9 @@ data class BookingUiState(
     val consultingType: ConsultingType = ConsultingType.CLINIC,
     val availableSlots: List<String> = MockRepository.timeSlots,
     val isConfirmed: Boolean = false,
+    val createdAppointmentId: String? = null,
+    val rescheduleId: String? = null,
+    val originalAppointment: Appointment? = null,
     val generatedTokenNumber: Int = (1..50).random()
 )
 
@@ -164,8 +169,29 @@ class BookingViewModel : ViewModel() {
         )
     }
 
+    fun loadRescheduleData(rescheduleId: String) {
+        val appointment = AppointmentStore.appointments.value.find { it.id == rescheduleId }
+        if (appointment != null) {
+            _uiState.value = _uiState.value.copy(
+                rescheduleId = rescheduleId,
+                originalAppointment = appointment,
+                selectedDate = appointment.date,
+                selectedTime = appointment.time,
+                consultingType = appointment.consultingType
+            )
+        }
+    }
+
     fun onDateSelect(date: String) {
         _uiState.value = _uiState.value.copy(selectedDate = date)
+    }
+
+    fun onCustomDateSelect(timestamp: Long?) {
+        if (timestamp == null) return
+        val date = Date(timestamp)
+        val format = SimpleDateFormat("dd MMMM, yy", Locale.getDefault())
+        val formattedDate = format.format(date)
+        _uiState.value = _uiState.value.copy(selectedDate = formattedDate)
     }
 
     fun onConsultingTypeSelect(type: ConsultingType) {
@@ -193,29 +219,48 @@ class BookingViewModel : ViewModel() {
         val state = _uiState.value
         val doctor = state.doctor ?: return
 
-        // 🔥 Create new appointment
-        val newAppointment = Appointment(
-            id = "A${System.currentTimeMillis()}",
-            doctorId = doctor.id,
-            doctorName = doctor.name,
-            doctorSpecialization = doctor.specialization,
-            doctorInitials = doctor.imageInitials,
-            date = state.selectedDate,
-            time = state.selectedTime,
-            hospital = doctor.hospital,
-            consultingType = state.consultingType,
-            patientName = "Self",
-            fee = doctor.fee,
-            status = AppointmentStatus.UPCOMING,
-            tokenNumber = state.generatedTokenNumber,
-            queuePosition = (1..10).random()
-        )
+        if (state.rescheduleId != null && state.originalAppointment != null) {
+            // 🔄 Reschedule existing appointment
+            val updatedAppointment = state.originalAppointment.copy(
+                date = state.selectedDate,
+                time = state.selectedTime,
+                consultingType = state.consultingType,
+                status = AppointmentStatus.UPCOMING // Reset status to upcoming
+            )
+            AppointmentStore.update(updatedAppointment)
+            
+            _uiState.value = state.copy(
+                isConfirmed = true,
+                createdAppointmentId = updatedAppointment.id
+            )
+        } else {
+            // 🔥 Create new appointment
+            val newAppointment = Appointment(
+                id = "A${System.currentTimeMillis()}",
+                doctorId = doctor.id,
+                doctorName = doctor.name,
+                doctorSpecialization = doctor.specialization,
+                doctorInitials = doctor.imageInitials,
+                date = state.selectedDate,
+                time = state.selectedTime,
+                hospital = doctor.hospital,
+                consultingType = state.consultingType,
+                patientName = "Self",
+                fee = doctor.fee,
+                status = AppointmentStatus.UPCOMING,
+                tokenNumber = state.generatedTokenNumber,
+                queuePosition = (1..10).random()
+            )
 
-        // 🔥 Add to global store
-        AppointmentStore.add(newAppointment)
+            // 🔥 Add to global store
+            AppointmentStore.add(newAppointment)
 
-        // ✅ Mark confirmed
-        _uiState.value = state.copy(isConfirmed = true)
+            // ✅ Mark confirmed
+            _uiState.value = state.copy(
+                isConfirmed = true,
+                createdAppointmentId = newAppointment.id
+            )
+        }
     }
     fun onBack() {
         _uiState.value = _uiState.value.copy(
@@ -232,6 +277,8 @@ class BookingViewModel : ViewModel() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 data class PatientDetailsUiState(
+    val familyMembers: List<FamilyMember> = MockRepository.familyMembers,
+    val selectedFamilyMemberId: String? = null,
     val name: String = "",
     val age: String = "",
     val gender: String = "Male",
@@ -244,12 +291,59 @@ class PatientDetailsViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(PatientDetailsUiState())
     val uiState: StateFlow<PatientDetailsUiState> = _uiState.asStateFlow()
 
-    fun onNameChange(v: String) { _uiState.value = _uiState.value.copy(name = v) }
-    fun onAgeChange(v: String) { _uiState.value = _uiState.value.copy(age = v) }
-    fun onGenderChange(v: String) { _uiState.value = _uiState.value.copy(gender = v) }
-    fun onWeightChange(v: String) { _uiState.value = _uiState.value.copy(weight = v) }
+    fun setMode(mode: String) {
+        if (mode == "family") {
+            // If family mode, we could automatically select the first one or just leave it blank
+            // For now, staying on "New" but the UI will show chips as a prompt.
+        } else {
+            onFamilyMemberSelect(null) // Ensure New is selected
+        }
+    }
+
+    fun onNameChange(v: String) { _uiState.value = _uiState.value.copy(name = v, selectedFamilyMemberId = null) }
+    fun onAgeChange(v: String) { _uiState.value = _uiState.value.copy(age = v, selectedFamilyMemberId = null) }
+    fun onGenderChange(v: String) { _uiState.value = _uiState.value.copy(gender = v, selectedFamilyMemberId = null) }
+    fun onWeightChange(v: String) { _uiState.value = _uiState.value.copy(weight = v, selectedFamilyMemberId = null) }
     fun onComplaintChange(v: String) { _uiState.value = _uiState.value.copy(complaint = v) }
-    fun onSubmit() { _uiState.value = _uiState.value.copy(isSaved = true) }
+
+    fun onFamilyMemberSelect(member: FamilyMember?) {
+        if (member == null) {
+            _uiState.value = _uiState.value.copy(
+                selectedFamilyMemberId = null,
+                name = "",
+                age = "",
+                gender = "Male",
+                weight = ""
+            )
+        } else {
+            _uiState.value = _uiState.value.copy(
+                selectedFamilyMemberId = member.id,
+                name = member.name,
+                age = member.age.toString(),
+                gender = if (member.relation.contains("wife", true) || member.relation.contains("mother", true) || member.relation.contains("daughter", true)) "Female" else "Male",
+                weight = "" // Mock data doesn't have weight, so keep it empty for user to fill
+            )
+        }
+    }
+
+    fun onSubmit(appointmentId: String) {
+        val state = _uiState.value
+        val appointments = AppointmentStore.appointments.value
+        val appointment = appointments.find { it.id == appointmentId }
+        
+        if (appointment != null) {
+            val updated = appointment.copy(
+                patientName = state.name,
+                patientAge = state.age,
+                patientGender = state.gender,
+                patientWeight = state.weight,
+                complaint = state.complaint
+            )
+            AppointmentStore.update(updated)
+        }
+        
+        _uiState.value = state.copy(isSaved = true) 
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -277,6 +371,13 @@ class AppointmentsViewModel : ViewModel() {
 
         AppointmentStore.update(
             appointment.copy(status = AppointmentStatus.CANCELLED)
+        )
+    }
+
+    fun submitFeedback(appointmentId: String, rating: Int) {
+        val appointment = appointments.value.find { it.id == appointmentId } ?: return
+        AppointmentStore.update(
+            appointment.copy(rating = rating)
         )
     }
 
@@ -430,5 +531,34 @@ class ChatViewModel : ViewModel() {
             messages = _uiState.value.messages + newMsg,
             input = ""
         )
+    }
+}
+// ─────────────────────────────────────────────────────────────────────────────
+// Profile ViewModel
+// ─────────────────────────────────────────────────────────────────────────────
+
+data class ProfileUiState(
+    val name: String = "Rahul Teja",
+    val phone: String = "+91 9876543210",
+    val profileImageUri: String? = null,
+    val appointmentCount: Int = 12,
+    val recordCount: Int = 5,
+    val isLoading: Boolean = false
+)
+
+class ProfileViewModel : ViewModel() {
+    private val _uiState = MutableStateFlow(ProfileUiState())
+    val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
+
+    init {
+        // In a real app, we'd load this from a repository or user preference
+    }
+
+    fun onImageSelected(uri: String?) {
+        _uiState.update { it.copy(profileImageUri = uri) }
+    }
+
+    fun updateName(newName: String) {
+        _uiState.update { it.copy(name = newName) }
     }
 }

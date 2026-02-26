@@ -1,11 +1,8 @@
 package com.example.shedula.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -15,14 +12,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shedula.ui.components.*
 import com.example.shedula.ui.theme.*
 import com.example.shedula.viewmodel.DoctorProfileViewModel
+// Trigger lint
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,34 +43,37 @@ fun DoctorProfileScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.White,
+        topBar = {
+            TopAppBar(
+                title = { },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Grey10)
+                    }
+                },
+                actions = {
+                    IconButton(onClick = {}) {
+                        Icon(Icons.Outlined.FavoriteBorder, contentDescription = "Favorite", tint = Blue40)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+            )
+        },
         bottomBar = {
             Surface(
-                tonalElevation = 8.dp,
-                shadowElevation = 12.dp
+                color = Color.White,
+                shadowElevation = 16.dp
             ) {
-                Row(
-                    Modifier
+                Box(
+                    modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(16.dp)
                 ) {
-                    FilledTonalButton(
-                        onClick = { onChat(doctorId) },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(Icons.Outlined.Chat, null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Chat")
-                    }
-
-                    Button(
-                        onClick = { onBookAppointment(doctorId) },
-                        modifier = Modifier.weight(2f),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Text("Book Appointment")
-                    }
+                    PrimaryButton(
+                        text = "Book Appointment",
+                        onClick = { onBookAppointment(doctorId) }
+                    )
                 }
             }
         }
@@ -82,165 +83,158 @@ fun DoctorProfileScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-
-            // 🔷 Premium Header
+            
+            // Photo & Basic Info
             item {
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(240.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(Blue40, Teal40)
-                            )
-                        )
+                        .padding(horizontal = 20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier
-                            .padding(16.dp)
-                            .align(Alignment.TopStart)
-                    ) {
-                        Icon(Icons.Default.ArrowBack, null, tint = MaterialTheme.colorScheme.onPrimary)
-                    }
+                    AvatarImage(
+                        imageResId = doctor.imageResId,
+                        initials = doctor.imageInitials,
+                        size = 110,
+                        fontSize = 32
+                    )
 
-                    Column(
-                        Modifier
-                            .fillMaxSize()
-                            .padding(top = 50.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        AvatarCircle(
-                            initials = doctor.imageInitials,
-                            size = 96,
-                            fontSize = 32,
-                            backgroundColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.15f),
-                            textColor = MaterialTheme.colorScheme.onPrimary
-                        )
+                    Spacer(Modifier.height(16.dp))
 
-                        Spacer(Modifier.height(12.dp))
-
-                        Text(
-                            doctor.name,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-
-                        Text(
-                            doctor.specialization,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f)
-                        )
-
-                        Spacer(Modifier.height(8.dp))
-
-                        AssistChip(
-                            onClick = {},
-                            label = {
-                                Text(
-                                    if (doctor.availableToday) "Available Today"
-                                    else "Not Available Today"
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    if (doctor.availableToday) Icons.Default.CheckCircle
-                                    else Icons.Default.Cancel,
-                                    null
-                                )
-                            },
-                            colors = AssistChipDefaults.assistChipColors(
-                                containerColor = if (doctor.availableToday)
-                                    MaterialTheme.colorScheme.primaryContainer
-                                else MaterialTheme.colorScheme.errorContainer
-                            )
-                        )
-                    }
-                }
-            }
-
-            // 📊 Floating Stats Card
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .offset(y = (-40).dp),
-                    shape = RoundedCornerShape(28.dp),
-                    elevation = CardDefaults.cardElevation(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 20.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-
-                        ModernStatItem(
-                            icon = Icons.Outlined.WorkOutline,
-                            value = "${doctor.experience}+",
-                            label = "Years"
-                        )
-
-                        ModernStatItem(
-                            icon = Icons.Outlined.PeopleAlt,
-                            value = "${doctor.reviewCount}",
-                            label = "Reviews"
-                        )
-
-                        ModernStatItem(
-                            icon = Icons.Filled.Star,
-                            value = doctor.rating.toString(),
-                            label = "Rating",
-                            iconTint = MaterialTheme.colorScheme.tertiary
-                        )
-
-                        ModernStatItem(
-                            icon = Icons.Outlined.CurrencyRupee,
-                            value = "₹${doctor.fee}",
-                            label = "Fee"
-                        )
-                    }
-                }
-            }
-
-            // 🧠 About Section
-            item {
-                ModernSectionCard(title = "About") {
                     Text(
-                        doctor.about,
+                        doctor.name,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Grey10
+                    )
+
+                    Text(
+                        doctor.specialization,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = Grey20
+                    )
+
+                    Spacer(Modifier.height(4.dp))
+
+                    Text(
+                        doctor.hospital,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Grey20
                     )
                 }
             }
 
-            // 🏥 Location + Languages
+            // Stats
             item {
-                ModernSectionCard(title = "Information") {
-                    InfoRow(Icons.Outlined.LocationOn,
-                        "${doctor.hospital}, ${doctor.location}")
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    FigmaStatItem(
+                        icon = Icons.Filled.People,
+                        value = "${doctor.patientCount}+",
+                        label = "Patients"
+                    )
+                    FigmaStatItem(
+                        icon = Icons.Filled.Verified,
+                        value = "${doctor.experience}+",
+                        label = "Years exper.."
+                    )
+                    FigmaStatItem(
+                        icon = Icons.Filled.Star,
+                        value = "${doctor.rating}",
+                        label = "Rating"
+                    )
+                }
+            }
+            
+            // About Me
+            item {
+                Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                    Text(
+                        "About Me",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Grey10
+                    )
                     Spacer(Modifier.height(8.dp))
-                    InfoRow(Icons.Outlined.Translate,
-                        doctor.languages.joinToString(", "))
+                    Text(
+                        doctor.about,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Grey20
+                    )
                 }
             }
 
-            // 🩺 Services
+            // Qualification
             item {
-                ModernSectionCard(title = "Services") {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(doctor.services) { service ->
-                            ElevatedAssistChip(
-                                onClick = {},
-                                label = { Text(service) }
-                            )
+                Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                    Text(
+                        "Qualification",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Grey10
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Degree", style = MaterialTheme.typography.bodyMedium, color = Grey20)
+                        Text("MBBS, MD", style = MaterialTheme.typography.bodyMedium, color = Grey20)
+                    }
+                }
+            }
+
+            // Service and Specialization
+            item {
+                Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                    Text(
+                        "Service and Specialization",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Grey10
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    
+                    doctor.services.take(2).forEach { service ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Service", style = MaterialTheme.typography.bodyMedium, color = Grey20)
+                            Text(service, style = MaterialTheme.typography.bodyMedium, color = Grey20)
                         }
                     }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Specialization", style = MaterialTheme.typography.bodyMedium, color = Grey20)
+                        Text(doctor.specialization, style = MaterialTheme.typography.bodyMedium, color = Grey20)
+                    }
+                }
+            }
+
+            // Consulting Availability
+            item {
+                Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                    Text(
+                        "Consulting Availability",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Grey10
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text("Monday - Friday", style = MaterialTheme.typography.bodyMedium, color = Grey20)
+                    Spacer(Modifier.height(4.dp))
+                    Text("08:00 AM - 10:00 AM", style = MaterialTheme.typography.bodyMedium, color = Grey20, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(4.dp))
+                    Text("01:00 PM - 04:00 PM", style = MaterialTheme.typography.bodyMedium, color = Grey20, fontWeight = FontWeight.SemiBold)
                 }
             }
 
@@ -250,55 +244,38 @@ fun DoctorProfileScreen(
 }
 
 @Composable
-private fun ModernStatItem(
+private fun FigmaStatItem(
     icon: ImageVector,
     value: String,
-    label: String,
-    iconTint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary
+    label: String
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = iconTint,
-            modifier = Modifier.size(22.dp)
-        )
-
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .background(Grey95, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = Grey10,
+                modifier = Modifier.size(24.dp)
+            )
+        }
         Text(
             value,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            color = Grey10
         )
-
         Text(
             label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = MaterialTheme.typography.bodySmall,
+            color = Grey20
         )
-    }
-}
-@Composable
-private fun ModernSectionCard(
-    title: String,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(24.dp)
-    ) {
-        Column(Modifier.padding(20.dp)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(12.dp))
-            content()
-        }
     }
 }

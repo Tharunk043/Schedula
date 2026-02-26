@@ -1,22 +1,32 @@
 package com.example.shedula.ui.screens
 
-import androidx.compose.animation.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.shedula.ui.components.*
-import com.example.shedula.viewmodel.FeedbackViewModel
+import com.example.shedula.data.repository.MockRepository
+import com.example.shedula.ui.components.AvatarImage
+import com.example.shedula.ui.components.PrimaryButton
+import com.example.shedula.ui.theme.*
+import com.example.shedula.viewmodel.AppointmentsViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -24,75 +34,163 @@ fun FeedbackScreen(
     appointmentId: String,
     onBack: () -> Unit,
     onDone: () -> Unit,
-    vm: FeedbackViewModel = viewModel()
+    vm: AppointmentsViewModel
 ) {
-    val uiState by vm.uiState.collectAsState()
+    val appointments by vm.appointments.collectAsState()
+    val appointment = appointments.find { it.id == appointmentId } ?: return
+    val doctor = MockRepository.getDoctorById(appointment.doctorId)
 
-    LaunchedEffect(uiState.isSubmitted) {
-        if (uiState.isSubmitted) onDone()
-    }
+    var rating by remember { mutableStateOf(0) }
+    var comment by remember { mutableStateOf("") }
+    var isSubmitted by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Rate Your Experience") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "Back") } }
+                title = { Text("Rate Consultation", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
             )
-        }
+        },
+        containerColor = Color.White
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+
+        if (isSubmitted) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentAlignment = Alignment.Center
             ) {
-                Column(
-                    modifier = Modifier.padding(20.dp).fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(Icons.Filled.Star, null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.height(8.dp))
-                    Text("How was your appointment?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("Your feedback helps us improve", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        tint = Color(0xFF4CAF50),
+                        modifier = Modifier.size(100.dp)
+                    )
+                    Spacer(Modifier.height(24.dp))
+                    Text(
+                        "Feedback Submitted!",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "Thank you for rating Dr. ${appointment.doctorName}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Grey40,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 40.dp, vertical = 8.dp)
+                    )
+                    Spacer(Modifier.height(32.dp))
+                    PrimaryButton(
+                        text = "Back to Appointments",
+                        onClick = onDone,
+                        modifier = Modifier.width(220.dp)
+                    )
                 }
             }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 24.dp)
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(Modifier.height(24.dp))
 
-            FeedbackRatingSection("Overall Experience", Icons.Outlined.Star, uiState.overallRating, vm::onOverallRating)
-            FeedbackRatingSection("Doctor's Consultation", Icons.Outlined.MedicalServices, uiState.doctorRating, vm::onDoctorRating)
-            FeedbackRatingSection("Waiting Time", Icons.Outlined.AccessTime, uiState.waitingRating, vm::onWaitingRating)
+                // 👨‍⚕️ Doctor Info Card
+                Box(
+                    modifier = Modifier
+                        .size(120.dp)
+                        .clip(CircleShape)
+                        .background(Blue95),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AvatarImage(
+                        imageResId = doctor?.imageResId,
+                        initials = appointment.doctorInitials,
+                        size = 120
+                    )
+                }
 
-            OutlinedTextField(
-                value = uiState.comment,
-                onValueChange = vm::onCommentChange,
-                label = { Text("Additional Comments") },
-                placeholder = { Text("Share your experience...") },
-                modifier = Modifier.fillMaxWidth().height(120.dp),
-                shape = RoundedCornerShape(16.dp)
-            )
+                Spacer(Modifier.height(16.dp))
 
-            AnimatedVisibility(visible = uiState.overallRating > 0 && uiState.doctorRating > 0 && uiState.waitingRating > 0) {
-                PrimaryButton("Submit Feedback", onClick = vm::onSubmit, icon = Icons.Filled.Check)
+                Text(
+                    "How was your session with",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Grey40
+                )
+                Text(
+                    "Dr. ${appointment.doctorName}",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Grey10
+                )
+
+                Spacer(Modifier.height(40.dp))
+
+                Text(
+                    "Your overall rating",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(Modifier.height(16.dp))
+
+                // ⭐ Star Rating
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    for (i in 1..5) {
+                        IconButton(
+                            onClick = { rating = i },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (i <= rating) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                                contentDescription = null,
+                                tint = if (i <= rating) Color(0xFFFFC107) else Grey90,
+                                modifier = Modifier.size(40.dp)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(40.dp))
+
+                OutlinedTextField(
+                    value = comment,
+                    onValueChange = { comment = it },
+                    label = { Text("Write your review (optional)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    minLines = 4,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Blue40,
+                        unfocusedBorderColor = Grey90
+                    )
+                )
+
+                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.height(40.dp))
+
+                PrimaryButton(
+                    text = "Submit Review",
+                    onClick = {
+                        vm.submitFeedback(appointmentId, rating)
+                        isSubmitted = true
+                    },
+                    enabled = rating > 0,
+                    modifier = Modifier.padding(bottom = 24.dp)
+                )
             }
-        }
-    }
-}
-
-@Composable
-private fun FeedbackRatingSection(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, rating: Int, onRatingChange: (Int) -> Unit) {
-    Card(shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(8.dp))
-                Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            }
-            RatingBar(rating = rating, onRatingChange = onRatingChange, starSize = 36)
         }
     }
 }

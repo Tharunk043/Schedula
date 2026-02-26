@@ -2,12 +2,13 @@ package com.example.shedula.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Primary - Medical Blue
-val Blue10 = Color(0xFF001F5E)
-val Blue20 = Color(0xFF003399)
-val Blue40 = Color(0xFF1565C0)
-val Blue80 = Color(0xFF9ABFFF)
-val Blue90 = Color(0xFFD5E4FF)
+// Primary - Figma Blue
+val Blue10 = Color(0xFF011840)
+val Blue20 = Color(0xFF023182)
+val Blue40 = Color(0xFF2474FD)
+val Blue80 = Color(0xFFADCFFF)
+val Blue90 = Color(0xFFE2EDFF)
+val Blue95 = Color(0xFFF0F5FF)
 
 // Secondary - Teal
 val Teal10 = Color(0xFF002019)
@@ -27,21 +28,22 @@ val Red40 = Color(0xFFBA1A1A)
 val Red80 = Color(0xFFFFB4AB)
 val Red90 = Color(0xFFFFDAD6)
 
-// Neutrals
-val Grey10 = Color(0xFF1A1C1E)
-val Grey20 = Color(0xFF2F3033)
-val Grey90 = Color(0xFFE2E2E5)
-val Grey95 = Color(0xFFF0F0F4)
-val Grey99 = Color(0xFFFBFBFF)
+// Neutrals (Figma style grays)
+val Grey10 = Color(0xFF212121)
+val Grey20 = Color(0xFF424242)
+val Grey40 = Color(0xFF9E9E9E)
+val Grey90 = Color(0xFFE0E0E0)
+val Grey95 = Color(0xFFF5F5F5)
+val Grey99 = Color(0xFFFAFAFA)
 
 // Surface / Background
-val SurfaceLight = Color(0xFFFBFBFF)
-val SurfaceDark = Color(0xFF1A1C1E)
-val OnSurfaceLight = Color(0xFF1A1C1E)
-val OnSurfaceDark = Color(0xFFE2E2E5)
+val SurfaceLight = Color(0xFFFFFFFF)
+val SurfaceDark = Color(0xFF181A20)
+val OnSurfaceLight = Color(0xFF212121)
+val OnSurfaceDark = Color(0xFFFFFFFF)
 
 // Card tint
-val CardBlue = Color(0xFFEEF4FF)
+val CardBlue = Color(0xFFF0F5FF)
 val CardTeal = Color(0xFFE0F7F4)
 
 // Status colors

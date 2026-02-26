@@ -6,11 +6,22 @@ sealed class Screen(val route: String) {
     object DoctorProfile : Screen("doctor_profile/{doctorId}") {
         fun createRoute(doctorId: String) = "doctor_profile/$doctorId"
     }
-    object Booking : Screen("booking/{doctorId}") {
-        fun createRoute(doctorId: String) = "booking/$doctorId"
+    object Booking : Screen("booking/{doctorId}?rescheduleId={rescheduleId}") {
+        fun createRoute(doctorId: String, rescheduleId: String? = null) = 
+            "booking/$doctorId${if (rescheduleId != null) "?rescheduleId=$rescheduleId" else ""}"
     }
-    object PatientDetails : Screen("patient_details/{appointmentId}") {
-        fun createRoute(appointmentId: String) = "patient_details/$appointmentId"
+    object PatientDetails : Screen("patient_details/{appointmentId}/{mode}") {
+        fun createRoute(appointmentId: String, mode: String) = "patient_details/$appointmentId/$mode"
+    }
+    object AppointmentCancellation : Screen("appointment_cancellation/{appointmentId}") {
+        fun createRoute(appointmentId: String) = "appointment_cancellation/$appointmentId"
+    }
+    object ReviewDetails : Screen("review_details/{appointmentId}") {
+        fun createRoute(appointmentId: String) = "review_details/$appointmentId"
+    }
+    object BookingSuccess : Screen("booking_success/{appointmentId}?isReschedule={isReschedule}") {
+        fun createRoute(appointmentId: String, isReschedule: Boolean = false) = 
+            "booking_success/$appointmentId?isReschedule=$isReschedule"
     }
     object MyAppointments : Screen("my_appointments")
     object AppointmentDetails : Screen("appointment_details/{appointmentId}") {
@@ -35,4 +46,5 @@ sealed class Screen(val route: String) {
     object RateApp : Screen("rate_app")
     object Records : Screen("records")
     object PersonalInformation : Screen("personal_information")
+    object SavedAddresses : Screen("saved_addresses")
 }

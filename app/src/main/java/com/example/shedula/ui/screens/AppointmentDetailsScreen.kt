@@ -1,5 +1,6 @@
 package com.example.shedula.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,6 +11,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.shedula.data.model.AppointmentStatus
 import com.example.shedula.data.model.ConsultingType
+import com.example.shedula.navigation.Screen
 import com.example.shedula.ui.screens.AppointmentStore
 import com.example.shedula.ui.components.*
 import com.example.shedula.ui.theme.*
@@ -32,7 +36,7 @@ fun AppointmentDetailsScreen(
     onBack: () -> Unit,
     onCancel: () -> Unit,
     onReschedule: (String) -> Unit,
-    onFeedback: (String) -> Unit,
+    onFeedback: (String, Int) -> Unit,
     onChat: (String) -> Unit,
     onReEngage: (String) -> Unit,
     onNavigate: (String) -> Unit
@@ -98,14 +102,21 @@ fun AppointmentDetailsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Appointment Details") },
+                title = { Text("Appointment Details", fontWeight = FontWeight.SemiBold, color = Grey10) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Filled.ArrowBack, "Back")
+                        Icon(Icons.Filled.ArrowBack, "Back", tint = Grey10)
                     }
-                }
+                },
+                actions = {
+                    IconButton(onClick = { onChat(appointment.doctorId) }) {
+                        Icon(Icons.Outlined.Chat, "Chat", tint = Blue40)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
             )
-        }
+        },
+        containerColor = Color.White
     ) { padding ->
         if (showCancelledScreen) {
             Box(
@@ -115,24 +126,19 @@ fun AppointmentDetailsScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-
                     Icon(
                         Icons.Default.CheckCircle,
                         contentDescription = null,
                         tint = Color(0xFF4CAF50),
                         modifier = Modifier.size(90.dp)
                     )
-
                     Spacer(Modifier.height(16.dp))
-
                     Text(
                         "Appointment Cancelled",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
-
                     Spacer(Modifier.height(8.dp))
-
                     Text(
                         "Returning in $countdown...",
                         style = MaterialTheme.typography.bodyMedium
@@ -146,192 +152,168 @@ fun AppointmentDetailsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .padding(horizontal = 20.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
+            Spacer(Modifier.height(8.dp))
 
-            // 🎨 Beautiful Gradient Header (same as before)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        brush = if (appointment.status == AppointmentStatus.CANCELLED) {
-                            Brush.horizontalGradient(
-                                listOf(Color(0xFFB71C1C), Color(0xFFD32F2F))
-                            )
-                        } else {
-                            Brush.horizontalGradient(
-                                listOf(Blue40, Teal40)
-                            )
-                        }
-                    )
+            // 👨‍⚕️ Doctor Card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = BorderStroke(1.dp, Grey95)
             ) {
                 Row(
-                    modifier = Modifier.padding(20.dp),
+                    modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    AvatarCircle(
-                        appointment.doctorInitials,
-                        size = 60,
-                        fontSize = 20,
-                        backgroundColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f),
-                        textColor = MaterialTheme.colorScheme.onPrimary
+                    val doctor = com.example.shedula.data.repository.MockRepository.getDoctorById(appointment.doctorId)
+                    AvatarImage(
+                        imageResId = doctor?.imageResId,
+                        initials = appointment.doctorInitials,
+                        size = 56,
+                        shape = RoundedCornerShape(12.dp)
                     )
-                    Spacer(Modifier.width(14.dp))
+                    Spacer(Modifier.width(16.dp))
                     Column {
                         Text(
                             appointment.doctorName,
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary
+                            color = Grey10
                         )
                         Text(
                             appointment.doctorSpecialization,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Grey20
                         )
-                    }
-                }
-            }
-
-            // 🟢 Token + Queue (only upcoming)
-            if (appointment.status == AppointmentStatus.UPCOMING) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .padding(16.dp)
-                            .fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Token Number")
-                            Text(
-                                "#${appointment.tokenNumber}",
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
-                        VerticalDivider(modifier = Modifier.height(50.dp))
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Queue Position")
-                            Text(
-                                "${appointment.queuePosition}",
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
-                    }
-                }
-            }
-
-            // 🔴 Cancelled Banner
-            if (appointment.status == AppointmentStatus.CANCELLED) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFFFFEBEE)
-                    )
-                ) {
-                    Row(
-                        Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Filled.Cancel,
-                            null,
-                            tint = Color(0xFFB71C1C)
-                        )
-                        Spacer(Modifier.width(12.dp))
                         Text(
-                            "This appointment has been cancelled.",
-                            color = Color(0xFFB71C1C),
-                            fontWeight = FontWeight.SemiBold
+                            doctor?.hospital ?: appointment.hospital,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Grey40
                         )
                     }
                 }
             }
 
-            // 📋 Details Card (same as before)
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(20.dp)
-            ) {
-                Column(
-                    Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    InfoRow(Icons.Outlined.CalendarToday, appointment.date)
-                    HorizontalDivider()
-                    InfoRow(Icons.Outlined.AccessTime, appointment.time)
-                    HorizontalDivider()
-                    InfoRow(Icons.Outlined.LocalHospital, appointment.hospital)
-                    HorizontalDivider()
-                    InfoRow(
-                        if (appointment.consultingType == ConsultingType.ONLINE)
-                            Icons.Outlined.VideoCameraFront
-                        else Icons.Outlined.Chair,
-                        appointment.consultingType.name
-                    )
-                }
+            // 📅 Scheduled Appointment Section
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text("Scheduled Appointment", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Blue40)
+                
+                DetailItem(label = "Date & Hour", value = "${appointment.date} / ${appointment.time}")
+                DetailItem(label = "Location", value = appointment.hospital)
+                DetailItem(label = "Fees", value = "₹${appointment.fee}")
+                DetailItem(label = "Token No.", value = "#${appointment.tokenNumber}")
             }
-            if (appointment.status == AppointmentStatus.PAST) {
-                ModernFeedbackSection(
-                    doctorName = appointment.doctorName,
-                    consultingTime = "${appointment.date}, ${appointment.time}",
-                    onSubmit = { consult, hospital, waiting ->
-                        onNavigate("my_appointments?feedbackSuccess=true")
+
+            HorizontalDivider(color = Grey95)
+
+            // 👤 Patient Details Section
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text("Patient Details", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Blue40)
+                
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        DetailItem(label = "Name", value = appointment.patientName)
                     }
-                )
+                    Column(modifier = Modifier.weight(1f)) {
+                        DetailItem(label = "Age", value = "27") // Static for now as requested
+                    }
+                }
+                
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        DetailItem(label = "Sex", value = "Male") // Static for now
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        DetailItem(label = "Weight", value = "70 KG") // Static for now
+                    }
+                }
+                
+                DetailItem(label = "Complaint", value = "Fever") // Static for now
             }
+
+            Spacer(Modifier.weight(1f))
+
             // 🎯 Action Buttons
             if (appointment.status == AppointmentStatus.UPCOMING) {
-
-                Column(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-
-                    PrimaryButton(
-                        text = "Reschedule",
-                        onClick = { onReschedule(appointment.doctorId) },
-                        icon = Icons.Filled.Schedule
-                    )
-
-                    SecondaryButton(
-                        text = "Chat with Doctor",
-                        onClick = { onChat(appointment.doctorId) },
-                        icon = Icons.Outlined.Chat
-                    )
-
-                    OutlinedButton(
-                        onClick = { showCancelDialog = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        )
+                    Button(
+                        onClick = { onNavigate(Screen.AppointmentCancellation.createRoute(appointment.id)) },
+                        modifier = Modifier.weight(1f).height(54.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Grey95, contentColor = Grey10)
                     ) {
-                        Icon(Icons.Outlined.Cancel, null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Cancel Appointment")
+                        Text("Cancel", fontWeight = FontWeight.Bold)
+                    }
+                    
+                    Button(
+                        onClick = { onReschedule(appointment.doctorId) },
+                        modifier = Modifier.weight(1f).height(54.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Blue95, contentColor = Blue40)
+                    ) {
+                        Text("Reschedule", fontWeight = FontWeight.Bold)
                     }
                 }
             }
 
-            Spacer(Modifier.height(20.dp))
+            Text(
+                "* Reduce your waiting time and visiting time by paying the consulting fee upfront.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Grey40,
+                modifier = Modifier.padding(bottom = 24.dp)
+            )
+
+            // ⭐ Feedback Action for Past Appointments
+            if (appointment.status == AppointmentStatus.PAST && appointment.rating == null) {
+                Button(
+                    onClick = { onFeedback(appointment.id, 0) }, // 0 is dummy, will navigate
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Blue40, contentColor = Color.White)
+                ) {
+                    Icon(Icons.Default.Star, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Rate Consultation", fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(32.dp))
+            } else if (appointment.status == AppointmentStatus.PAST && appointment.rating != null) {
+                // Show already rated status
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Blue95)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Filled.Star, null, tint = Color(0xFFFFC107))
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            "You rated this consultation ${appointment.rating}/5",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Blue40
+                        )
+                    }
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun DetailItem(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = Grey40, fontWeight = FontWeight.Medium)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = Grey10, fontWeight = FontWeight.Medium)
     }
 }
 @Composable

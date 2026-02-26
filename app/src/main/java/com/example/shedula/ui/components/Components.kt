@@ -1,35 +1,38 @@
-    package com.example.shedula.ui.components
-    
-    import androidx.compose.animation.animateColorAsState
-    import androidx.compose.animation.core.tween
-    import androidx.compose.foundation.background
-    import androidx.compose.foundation.border
-    import androidx.compose.foundation.clickable
-    import androidx.compose.foundation.layout.*
-    import androidx.compose.foundation.shape.CircleShape
-    import androidx.compose.foundation.shape.RoundedCornerShape
-    import androidx.compose.material.icons.Icons
-    import androidx.compose.material.icons.filled.*
-    import androidx.compose.material.icons.outlined.*
-    import androidx.compose.material3.*
-    import androidx.compose.runtime.*
-    import androidx.compose.ui.Alignment
-    import androidx.compose.ui.Modifier
-    import androidx.compose.ui.draw.clip
-    import androidx.compose.ui.graphics.Brush
-    import androidx.compose.ui.graphics.Color
-    import androidx.compose.ui.graphics.vector.ImageVector
-    import androidx.compose.ui.text.font.FontWeight
-    import androidx.compose.ui.text.style.TextOverflow
-    import androidx.compose.ui.unit.dp
-    import androidx.compose.ui.unit.sp
-    import com.example.shedula.data.model.*
-    import com.example.shedula.ui.theme.*
-    
-    // ─────────────────────────────────────────────────────────────────────────────
-    // Buttons
-    // ─────────────────────────────────────────────────────────────────────────────
+package com.example.shedula.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.shedula.data.model.*
+import com.example.shedula.ui.theme.*
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Buttons
+// ─────────────────────────────────────────────────────────────────────────────
 
     @Composable
     fun PrimaryButton(
@@ -129,6 +132,32 @@
         }
     }
     
+    @Composable
+    fun AvatarImage(
+        imageResId: Int?,
+        initials: String,
+        size: Int = 52,
+        fontSize: Int = 18,
+        backgroundColor: Color = MaterialTheme.colorScheme.primaryContainer,
+        textColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+        shape: androidx.compose.ui.graphics.Shape = CircleShape
+    ) {
+        if (imageResId != null) {
+            Image(
+                painter = painterResource(id = imageResId),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(size.dp)
+                    .clip(shape)
+            )
+        } else {
+            // Updated AvatarCircle to also take shape if we want consistency, 
+            // but for now keeping it simple as CircleShape is likely fine for initials.
+            AvatarCircle(initials, size, fontSize, backgroundColor, textColor)
+        }
+    }
+    
     // ─────────────────────────────────────────────────────────────────────────────
     // Doctor Card
     // ─────────────────────────────────────────────────────────────────────────────
@@ -153,7 +182,7 @@
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                AvatarCircle(initials = doctor.imageInitials, size = 64, fontSize = 22)
+                AvatarImage(imageResId = doctor.imageResId, initials = doctor.imageInitials, size = 64, fontSize = 22)
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -258,7 +287,13 @@
         ) {
             Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    AvatarCircle(initials = appointment.doctorInitials, size = 48, fontSize = 16)
+                    val fallbackDoctor = com.example.shedula.data.repository.MockRepository.getDoctorById(appointment.doctorId)
+                    AvatarImage(
+                        imageResId = fallbackDoctor?.imageResId,
+                        initials = appointment.doctorInitials, 
+                        size = 48, 
+                        fontSize = 16
+                    )
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(

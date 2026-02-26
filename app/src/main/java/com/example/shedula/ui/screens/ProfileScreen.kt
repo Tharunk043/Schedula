@@ -1,8 +1,12 @@
 package com.example.shedula.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -12,23 +16,32 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.shedula.ui.components.*
 import com.example.shedula.ui.theme.*
+import com.example.shedula.viewmodel.ProfileViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     onBack: () -> Unit,
-    onNavigate: (String) -> Unit
+    onNavigate: (String) -> Unit,
+    vm: ProfileViewModel = viewModel()
 ) {
-
+    val uiState by vm.uiState.collectAsState()
     var showLogoutDialog by remember { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = Color(0xFFF8FAFC),
         bottomBar = {
             BottomNavBar(selectedRoute = "profile", onItemSelected = onNavigate)
         }
@@ -41,114 +54,143 @@ fun ProfileScreen(
                 .verticalScroll(rememberScrollState())
         ) {
 
-            // 🔷 Header
+            // 🔷 Premium Profile Header with Gradient
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
-                        Brush.horizontalGradient(
-                            listOf(Blue40, Teal40)
+                        Brush.verticalGradient(
+                            colors = listOf(Blue40, Blue20)
                         )
                     )
-                    .padding(32.dp)
+                    .padding(top = 40.dp, bottom = 40.dp, start = 20.dp, end = 20.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AvatarCircle("RT", size = 64, fontSize = 24)
-                    Spacer(Modifier.width(16.dp))
-                    Column {
-                        Text(
-                            "Rahul Teja",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                        Text(
-                            "+91 9876543210",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.8f)
-                        )
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(100.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (uiState.profileImageUri != null) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(LocalContext.current)
+                                    .data(uiState.profileImageUri)
+                                    .crossfade(true)
+                                    .build(),
+                                contentDescription = "Profile Picture",
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            // 🎨 Premium Gradient Background for Initials
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape)
+                                    .background(
+                                        brush = Brush.linearGradient(
+                                            colors = listOf(Color(0xFF6366F1), Color(0xFFA855F7)) // Indigo to Violet
+                                        )
+                                    )
+                                    .border(BorderStroke(2.dp, Color.White.copy(alpha = 0.6f)), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    uiState.name.take(2).uppercase(),
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color.White
+                                )
+                            }
+                        }
                     }
+
+                    Spacer(Modifier.height(16.dp))
+
+                    Text(
+                        uiState.name,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Text(
+                        uiState.phone,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.8f)
+                    )
                 }
             }
 
+            Spacer(Modifier.height(24.dp))
+
             Column(
-                Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                Modifier.padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-
-                // 🔹 Account Section
-                SectionHeader("Account")
-
-                ProfileItem("Edit Profile", Icons.Outlined.Edit) {
-                    onNavigate("personal_information")
+                ProfileSection("Account Settings") {
+                    ProfileItem("Personal Information", Icons.Outlined.Person) {
+                        onNavigate("personal_information")
+                    }
+                    ProfileItem("My Family", Icons.Outlined.FamilyRestroom) {
+                        onNavigate("family_management")
+                    }
+                    ProfileItem("Saved Addresses", Icons.Outlined.LocationOn) {
+                        onNavigate("saved_addresses")
+                    }
                 }
 
-                ProfileItem("Saved Addresses", Icons.Outlined.LocationOn) {
-                    onNavigate("saved_addresses")
+                ProfileSection("Support & Help") {
+                    ProfileItem("Help Center", Icons.Outlined.HelpOutline) {
+                        onNavigate("support")
+                    }
+                    ProfileItem("Rate the App", Icons.Outlined.StarOutline) {
+                        onNavigate("rate_app")
+                    }
+                    ProfileItem("Privacy Policy", Icons.Outlined.Lock) {
+                        onNavigate("privacy_policy")
+                    }
+                    ProfileItem("About Schedula", Icons.Outlined.Info) {
+                        onNavigate("about_us")
+                    }
                 }
 
-                ProfileItem("Family Members", Icons.Outlined.FamilyRestroom) {
-                    onNavigate("family_management")
-                }
-
-                ProfileItem("Reminders", Icons.Outlined.Notifications) {
-                    onNavigate("reminders")
-                }
-
-                Spacer(Modifier.height(16.dp))
-
-                // 🔹 Support Section
-                SectionHeader("Support")
-
-                ProfileItem("Help Center", Icons.Outlined.Help) {
-                    onNavigate("support")
-                }
-
-                ProfileItem("Rate App", Icons.Outlined.Star) {
-                    onNavigate("rate_app")
-                }
-
-                Spacer(Modifier.height(16.dp))
-
-                // 🔹 Legal Section
-                SectionHeader("Legal")
-
-                ProfileItem("Terms & Conditions", Icons.Outlined.Description) {
-                    onNavigate("terms_conditions")
-                }
-
-                ProfileItem("Privacy Policy", Icons.Outlined.Lock) {
-                    onNavigate("privacy_policy")
-                }
-
-                ProfileItem("About Us", Icons.Outlined.Info) {
-                    onNavigate("about_us")
-                }
-
-                Spacer(Modifier.height(16.dp))
-
-                // 🔹 Logout
-                ProfileItem("Logout", Icons.Outlined.Logout) {
-                    showLogoutDialog = true
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    border = BorderStroke(1.dp, Grey95)
+                ) {
+                    ProfileItem(
+                        label = "Logout", 
+                        icon = Icons.Outlined.Logout,
+                        tint = Color(0xFFE53935)
+                    ) {
+                        showLogoutDialog = true
+                    }
                 }
             }
         }
     }
 
-    // 🔴 Logout Confirmation Dialog
     if (showLogoutDialog) {
         AlertDialog(
             onDismissRequest = { showLogoutDialog = false },
             title = { Text("Logout") },
-            text = { Text("Are you sure you want to logout?") },
+            text = { Text("Are you sure you want to end your session?") },
             confirmButton = {
                 Button(
                     onClick = {
                         showLogoutDialog = false
                         onNavigate("login")
-                    }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
                 ) {
-                    Text("Logout")
+                    Text("Logout", color = Color.White)
                 }
             },
             dismissButton = {
@@ -159,31 +201,83 @@ fun ProfileScreen(
         )
     }
 }
+@Composable
+private fun ProfileSection(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
 
+        if (title.isNotBlank()) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = Grey10
+            )
+        }
+
+        Card(
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            border = BorderStroke(1.dp, Grey95)
+        ) {
+            Column(
+                modifier = Modifier.padding(vertical = 4.dp)
+            ) {
+                content()
+            }
+        }
+    }
+}
 @Composable
 private fun ProfileItem(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: Color = Blue40,
     onClick: () -> Unit
 ) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .background(
+                    tint.copy(alpha = 0.1f),
+                    CircleShape
+                ),
+            contentAlignment = Alignment.Center
         ) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(16.dp))
-            Text(label, style = MaterialTheme.typography.bodyLarge)
-            Spacer(Modifier.weight(1f))
             Icon(
-                Icons.Default.ChevronRight,
-                null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(20.dp)
             )
         }
+
+        Spacer(Modifier.width(16.dp))
+
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = Grey10,
+            modifier = Modifier.weight(1f)
+        )
+
+        Icon(
+            Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = Grey40,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }

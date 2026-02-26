@@ -14,8 +14,13 @@ data class Appointment(
     val hospital: String,
     val consultingType: ConsultingType,
     val patientName: String,
+    val patientAge: String? = null,
+    val patientGender: String? = null,
+    val patientWeight: String? = null,
+    val complaint: String? = null,
     val fee: Int,
     val status: AppointmentStatus,
     val tokenNumber: Int,
-    val queuePosition: Int
+    val queuePosition: Int,
+    val rating: Int? = null
 )
