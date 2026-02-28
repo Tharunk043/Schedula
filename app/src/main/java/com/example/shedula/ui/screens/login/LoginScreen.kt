@@ -1,4 +1,4 @@
-package com.example.shedula.ui.screens
+package com.example.shedula.ui.screens.login
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.imePadding

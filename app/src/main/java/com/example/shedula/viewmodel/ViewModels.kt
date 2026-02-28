@@ -9,7 +9,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import androidx.lifecycle.viewModelScope
-import com.example.shedula.ui.screens.AppointmentStore
+import com.example.shedula.ui.screens.appointments.AppointmentStore
 import java.text.SimpleDateFormat
 import java.util.*
 

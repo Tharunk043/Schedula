@@ -8,6 +8,14 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import com.example.shedula.ui.screens.*
+import com.example.shedula.ui.screens.appointments.*
+import com.example.shedula.ui.screens.profile.*
+import com.example.shedula.ui.screens.doctors.*
+import com.example.shedula.ui.screens.support.*
+import com.example.shedula.ui.screens.reviews.*
+import com.example.shedula.ui.screens.legal.*
+import com.example.shedula.ui.screens.engagement.*
+import com.example.shedula.ui.screens.login.LoginScreen
 import com.example.shedula.viewmodel.*
 
 @Composable
