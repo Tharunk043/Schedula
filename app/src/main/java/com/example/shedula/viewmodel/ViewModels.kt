@@ -9,8 +9,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import androidx.lifecycle.viewModelScope
+import com.example.shedula.data.repository.MockRepository.appointments
 import com.example.shedula.ui.screens.appointments.AppointmentStore
 import java.text.SimpleDateFormat
+import java.time.LocalDateTime
 import java.util.*
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -96,14 +98,35 @@ data class SearchUiState(
     val query: String = "",
     val doctors: List<Doctor> = MockRepository.doctors,
     val isLoading: Boolean = false,
-    val selectedFilter: String = "All"
+    val selectedFilter: String = "All",
+    val upcomingAppointmentsCount: Int = 0
 )
 
 val specializations = listOf("All", "Cardiologist", "Orthopedic", "Dermatologist", "Neurologist", "Pediatrician", "Gastroenterologist")
 
 class SearchViewModel : ViewModel() {
+
     private val _uiState = MutableStateFlow(SearchUiState())
     val uiState: StateFlow<SearchUiState> = _uiState.asStateFlow()
+
+    init {
+        observeAppointments()
+    }
+
+    private fun observeAppointments() {
+        viewModelScope.launch {
+            AppointmentStore.appointments.collect { list ->
+
+                val upcomingCount = list.count {
+                    it.status == AppointmentStatus.UPCOMING
+                }
+
+                _uiState.update {
+                    it.copy(upcomingAppointmentsCount = upcomingCount)
+                }
+            }
+        }
+    }
 
     fun onQueryChange(query: String) {
         _uiState.value = _uiState.value.copy(
@@ -113,9 +136,17 @@ class SearchViewModel : ViewModel() {
     }
 
     fun onFilterSelect(filter: String) {
-        val filtered = if (filter == "All") MockRepository.doctors
-        else MockRepository.doctors.filter { it.specialization.contains(filter, true) }
-        _uiState.value = _uiState.value.copy(selectedFilter = filter, doctors = filtered)
+        val filtered = if (filter == "All")
+            MockRepository.doctors
+        else
+            MockRepository.doctors.filter {
+                it.specialization.contains(filter, true)
+            }
+
+        _uiState.value = _uiState.value.copy(
+            selectedFilter = filter,
+            doctors = filtered
+        )
     }
 }
 
