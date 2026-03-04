@@ -43,13 +43,13 @@ fun DoctorProfileScreen(
     }
 
     Scaffold(
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             TopAppBar(
                 title = { },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Grey10)
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onSurface)
                     }
                 },
                 actions = {
@@ -57,12 +57,12 @@ fun DoctorProfileScreen(
                         Icon(Icons.Outlined.FavoriteBorder, contentDescription = "Favorite", tint = Blue40)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
             )
         },
         bottomBar = {
             Surface(
-                color = Color.White,
+                color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 16.dp
             ) {
                 Box(
@@ -107,13 +107,13 @@ fun DoctorProfileScreen(
                         doctor.name,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Grey10
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Text(
                         doctor.specialization,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Grey20
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Spacer(Modifier.height(4.dp))
@@ -121,7 +121,7 @@ fun DoctorProfileScreen(
                     Text(
                         doctor.hospital,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Grey20
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -159,13 +159,13 @@ fun DoctorProfileScreen(
                         "About Me",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Grey10
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
                         doctor.about,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Grey20
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -177,7 +177,7 @@ fun DoctorProfileScreen(
                         "Qualification",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Grey10
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(
@@ -197,7 +197,7 @@ fun DoctorProfileScreen(
                         "Service and Specialization",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Grey10
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(8.dp))
                     
@@ -227,7 +227,7 @@ fun DoctorProfileScreen(
                         "Consulting Availability",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Grey10
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(8.dp))
                     Text("Monday - Friday", style = MaterialTheme.typography.bodyMedium, color = Grey20)
@@ -256,13 +256,13 @@ private fun FigmaStatItem(
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .background(Grey95, CircleShape),
+                .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = Grey10,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(24.dp)
             )
         }
@@ -270,12 +270,12 @@ private fun FigmaStatItem(
             value,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = Grey10
+            color = MaterialTheme.colorScheme.onSurface
         )
         Text(
             label,
             style = MaterialTheme.typography.bodySmall,
-            color = Grey20
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

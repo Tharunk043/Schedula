@@ -1,0 +1,181 @@
+# Shedula – Navigation Flow
+
+## Full App Navigation Diagram
+
+```mermaid
+flowchart TD
+    START([App Launch]) --> LOGIN
+
+    %% ── AUTH ────────────────────────────────────────────
+    subgraph AUTH["🔐 Authentication"]
+        LOGIN["Login Screen\n/login"]
+    end
+
+    LOGIN -->|"onLoginSuccess\n(popUpTo Login inclusive)"| SEARCH
+
+    %% ── BOTTOM NAV (shared across 4 tabs) ───────────────
+    subgraph BOTTOM_NAV["📱 Bottom Navigation Bar"]
+        SEARCH["Search Doctor\n/search_doctor"]
+        APPTS["My Appointments\n/my_appointments"]
+        REMINDERS["Reminders\n/reminders"]
+        RECORDS["Records\n/records"]
+    end
+
+    SEARCH <-->|safeNavigate| APPTS
+    SEARCH <-->|safeNavigate| REMINDERS
+    SEARCH <-->|safeNavigate| RECORDS
+    APPTS <-->|safeNavigate| REMINDERS
+    APPTS <-->|safeNavigate| RECORDS
+    REMINDERS <-->|safeNavigate| RECORDS
+
+    %% ── BOOKING FLOW ────────────────────────────────────
+    subgraph BOOKING["📅 Booking Flow"]
+        DOC_PROFILE["Doctor Profile\n/doctor_profile/{doctorId}"]
+        BOOKING_SCREEN["Booking\n/booking/{doctorId}"]
+        PATIENT_DET["Patient Details\n/patient_details/{id}/{mode}"]
+        REVIEW_DET["Review Details\n/review_details/{id}"]
+        BOOKING_OK["Booking Success\n/booking_success/{id}"]
+    end
+
+    SEARCH -->|"onDoctorClick"| DOC_PROFILE
+    DOC_PROFILE -->|"onBookAppointment"| BOOKING_SCREEN
+    DOC_PROFILE -->|"onBack (popBackStack)"| SEARCH
+    BOOKING_SCREEN -->|"onBack (popBackStack)"| DOC_PROFILE
+    BOOKING_SCREEN -->|"mode=new → onPatientDetails"| PATIENT_DET
+    BOOKING_SCREEN -->|"mode=reschedule → skip PatientDetails"| BOOKING_OK
+    PATIENT_DET -->|"onComplete"| REVIEW_DET
+    PATIENT_DET -->|"onBack (popBackStack)"| BOOKING_SCREEN
+    REVIEW_DET -->|"onPaymentSuccess\n(popUpTo Booking inclusive)"| BOOKING_OK
+    REVIEW_DET -->|"onBack (popBackStack)"| PATIENT_DET
+    BOOKING_OK -->|"onViewAppointments\n(popUpTo SearchDoctor)"| APPTS
+
+    %% ── APPOINTMENT MANAGEMENT ──────────────────────────
+    subgraph APPT_MGMT["🗂️ Appointment Management"]
+        APPT_DET["Appointment Details\n/appointment_details/{id}"]
+        CANCEL["Cancellation\n/appointment_cancellation/{id}"]
+        FEEDBACK["Feedback\n/feedback/{id}"]
+        REENG["Re-Engagement\n/re_engagement/{id}"]
+    end
+
+    APPTS -->|"onAppointmentClick"| APPT_DET
+    REMINDERS -->|"onAppointmentClick"| APPT_DET
+    APPT_DET -->|"onBack (popBackStack)"| APPTS
+    APPT_DET -->|"onCancel"| CANCEL
+    CANCEL -->|"onConfirm\n(popBackStack to MyAppointments)"| APPTS
+    CANCEL -->|"onBack (popBackStack)"| APPT_DET
+    APPT_DET -->|"onReschedule → Booking with rescheduleId"| BOOKING_SCREEN
+    APPT_DET -->|"onFeedback"| FEEDBACK
+    FEEDBACK -->|"onDone\n(popUpTo MyAppointments inclusive)"| APPTS
+    FEEDBACK -->|"onBack (popBackStack)"| APPT_DET
+    APPT_DET -->|"onReEngage"| REENG
+    REENG -->|"onBack (popBackStack)"| APPT_DET
+
+    %% ── CHAT ────────────────────────────────────────────
+    subgraph CHAT_SEC["💬 Chat"]
+        CHAT["Chat Screen\n/chat/{doctorId}"]
+    end
+
+    DOC_PROFILE -->|"onChat"| CHAT
+    APPT_DET -->|"onChat"| CHAT
+    CHAT -->|"onBack (popBackStack)"| DOC_PROFILE
+
+    %% ── PROFILE & SETTINGS ──────────────────────────────
+    subgraph PROFILE_SEC["👤 Profile & Settings"]
+        PROFILE["Profile\n/profile"]
+        PERSONAL["Personal Information\n/personal_information"]
+        FAMILY["Family Management\n/family_management"]
+        SAVED_ADDR["Saved Addresses\n/saved_addresses"]
+        SUPPORT["Support\n/support"]
+        RATE_APP["Rate App\n/rate_app"]
+    end
+
+    SEARCH -->|"onNavigate → Profile"| PROFILE
+    APPTS  -->|"onNavigate → Profile"| PROFILE
+    PROFILE -->|"onBack (popBackStack)"| SEARCH
+    PROFILE -->|"PersonalInformation"| PERSONAL
+    PERSONAL -->|"onBack (popBackStack)"| PROFILE
+    PROFILE -->|"FamilyManagement"| FAMILY
+    FAMILY -->|"onBack (popBackStack)"| PROFILE
+    PROFILE -->|"SavedAddresses"| SAVED_ADDR
+    SAVED_ADDR -->|"onBack (popBackStack)"| PROFILE
+    PROFILE -->|"Support"| SUPPORT
+    SUPPORT -->|"onBack (popBackStack)"| PROFILE
+    PROFILE -->|"RateApp"| RATE_APP
+    RATE_APP -->|"onBack (popBackStack)"| PROFILE
+
+    %% ── REVIEWS ─────────────────────────────────────────
+    subgraph REVIEWS_SEC["⭐ Reviews"]
+        GOOGLE_REV["Google Review\n/google_review/{doctorId}"]
+    end
+
+    PROFILE -->|"GoogleReview"| GOOGLE_REV
+    GOOGLE_REV -->|"onBack (popBackStack)"| PROFILE
+
+    %% ── LEGAL ───────────────────────────────────────────
+    subgraph LEGAL_SEC["📄 Legal"]
+        PRIVACY["Privacy Policy\n/privacy_policy"]
+        ABOUT["About Us\n/about_us"]
+        TERMS["Terms & Conditions\n/terms_conditions"]
+    end
+
+    PROFILE -->|"PrivacyPolicy"| PRIVACY
+    PRIVACY -->|"onBack (popBackStack)"| PROFILE
+    PROFILE -->|"AboutUs"| ABOUT
+    ABOUT -->|"onBack (popBackStack)"| PROFILE
+    PROFILE -->|"TermsConditions"| TERMS
+    TERMS -->|"onBack (popBackStack)"| PROFILE
+
+    %% ── STYLES ──────────────────────────────────────────
+    style AUTH fill:#1e3a5f,color:#fff,stroke:#4a9eff
+    style BOTTOM_NAV fill:#1a3a2a,color:#fff,stroke:#4caf86
+    style BOOKING fill:#3a1f00,color:#fff,stroke:#ff9944
+    style APPT_MGMT fill:#2d1a3a,color:#fff,stroke:#bb86fc
+    style CHAT_SEC fill:#1a2a3a,color:#fff,stroke:#56c8e5
+    style PROFILE_SEC fill:#3a2a1a,color:#fff,stroke:#ffcc66
+    style REVIEWS_SEC fill:#2a3a1a,color:#fff,stroke:#a5d66a
+    style LEGAL_SEC fill:#2a2a2a,color:#fff,stroke:#888888
+
+    style START fill:#4a9eff,color:#000,stroke:none
+    style LOGIN fill:#1e3a5f,color:#fff
+    style SEARCH fill:#1a3a2a,color:#fff
+    style APPTS fill:#1a3a2a,color:#fff
+    style REMINDERS fill:#1a3a2a,color:#fff
+    style RECORDS fill:#1a3a2a,color:#fff
+```
+
+## Screen Inventory
+
+| # | Screen | Route | Entry Points |
+|---|--------|-------|--------------|
+| 1 | Login | `/login` | App launch |
+| 2 | Search Doctor | `/search_doctor` | After login (start dest) |
+| 3 | Doctor Profile | `/doctor_profile/{doctorId}` | Search Doctor tap |
+| 4 | Booking | `/booking/{doctorId}?rescheduleId=` | Doctor Profile, Appointment Details (reschedule) |
+| 5 | Patient Details | `/patient_details/{id}/{mode}` | Booking (new booking only) |
+| 6 | Review Details | `/review_details/{id}` | Patient Details |
+| 7 | Booking Success | `/booking_success/{id}?isReschedule=` | Review Details, Booking (reschedule shortcut) |
+| 8 | My Appointments | `/my_appointments` | Bottom nav, Booking Success, Feedback done |
+| 9 | Appointment Details | `/appointment_details/{id}` | My Appointments, Reminders |
+| 10 | Appointment Cancellation | `/appointment_cancellation/{id}` | Appointment Details |
+| 11 | Feedback | `/feedback/{id}` | Appointment Details |
+| 12 | Re-Engagement | `/re_engagement/{id}` | Appointment Details |
+| 13 | Reminders | `/reminders` | Bottom nav |
+| 14 | Records | `/records` | Bottom nav |
+| 15 | Chat | `/chat/{doctorId}` | Doctor Profile, Appointment Details |
+| 16 | Profile | `/profile` | Bottom nav (via onNavigate) |
+| 17 | Personal Information | `/personal_information` | Profile |
+| 18 | Family Management | `/family_management` | Profile |
+| 19 | Saved Addresses | `/saved_addresses` | Profile |
+| 20 | Support | `/support` | Profile |
+| 21 | Rate App | `/rate_app` | Profile |
+| 22 | Google Review | `/google_review/{doctorId}` | Profile |
+| 23 | Privacy Policy | `/privacy_policy` | Profile |
+| 24 | About Us | `/about_us` | Profile |
+| 25 | Terms & Conditions | `/terms_conditions` | Profile |
+
+## Key Navigation Behaviors
+
+- **`popUpTo Login inclusive`** – Login is cleared from the stack after successful login; pressing back won't return to login.
+- **`popUpTo SearchDoctor`** – Booking success / feedback completion pops back to the main hub without stacking intermediate screens.
+- **`launchSingleTop + restoreState`** – Bottom nav tabs use [safeNavigate](file:///c:/Users/user/AndroidStudioProjects/Shedula/app/src/main/java/com/example/shedula/navigation/SchedulaNavGraph.kt#349-355) to avoid duplicate instances and preserve tab state.
+- **Reschedule shortcut** – When rescheduling, Booking jumps directly to Booking Success, bypassing Patient Details and Review Details.

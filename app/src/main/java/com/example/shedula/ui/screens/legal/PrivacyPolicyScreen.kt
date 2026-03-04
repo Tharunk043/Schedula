@@ -31,7 +31,7 @@ fun PrivacyPolicyScreen(
                 }
             )
         },
-        containerColor = Color(0xFFF5F7FA)
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
 
         Column(

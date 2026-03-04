@@ -173,11 +173,11 @@ class DoctorProfileViewModel : ViewModel() {
 // Booking ViewModel
 // ─────────────────────────────────────────────────────────────────────────────
 
-enum class BookingStep { DATE, TIME, CONFIRM }
+enum class BookingStep { CONSULTING_TYPE, DATE, TIME, CONFIRM }
 
 data class BookingUiState(
     val doctor: Doctor? = null,
-    val step: BookingStep = BookingStep.DATE,
+    val step: BookingStep = BookingStep.CONSULTING_TYPE,
     val selectedDate: String = "",
     val selectedTime: String = "",
     val consultingType: ConsultingType = ConsultingType.CLINIC,
@@ -186,7 +186,8 @@ data class BookingUiState(
     val createdAppointmentId: String? = null,
     val rescheduleId: String? = null,
     val originalAppointment: Appointment? = null,
-    val generatedTokenNumber: Int = (1..50).random()
+    val bookedSlots: List<String> = emptyList(),
+    val bookedDates: List<Long> = emptyList()
 )
 
 class BookingViewModel : ViewModel() {
@@ -229,6 +230,10 @@ class BookingViewModel : ViewModel() {
         _uiState.value = _uiState.value.copy(consultingType = type)
     }
 
+    fun onConsultingTypeNext() {
+        _uiState.value = _uiState.value.copy(step = BookingStep.DATE)
+    }
+
     fun onNextFromDate() {
         if (_uiState.value.selectedDate.isNotEmpty()) {
             _uiState.value = _uiState.value.copy(step = BookingStep.TIME)
@@ -251,23 +256,21 @@ class BookingViewModel : ViewModel() {
         val doctor = state.doctor ?: return
 
         if (state.rescheduleId != null && state.originalAppointment != null) {
-            // 🔄 Reschedule existing appointment
+            // 🔄 Reschedule: update existing appointment
             val updatedAppointment = state.originalAppointment.copy(
                 date = state.selectedDate,
                 time = state.selectedTime,
                 consultingType = state.consultingType,
-                status = AppointmentStatus.UPCOMING // Reset status to upcoming
+                status = AppointmentStatus.UPCOMING
             )
             AppointmentStore.update(updatedAppointment)
-            
             _uiState.value = state.copy(
                 isConfirmed = true,
                 createdAppointmentId = updatedAppointment.id
             )
         } else {
-            // 🔥 Create new appointment
             val newAppointment = Appointment(
-                id = "A${System.currentTimeMillis()}",
+                id = "APT-${System.currentTimeMillis()}",
                 doctorId = doctor.id,
                 doctorName = doctor.name,
                 doctorSpecialization = doctor.specialization,
@@ -278,15 +281,9 @@ class BookingViewModel : ViewModel() {
                 consultingType = state.consultingType,
                 patientName = "Self",
                 fee = doctor.fee,
-                status = AppointmentStatus.UPCOMING,
-                tokenNumber = state.generatedTokenNumber,
-                queuePosition = (1..10).random()
+                status = AppointmentStatus.UPCOMING
             )
-
-            // 🔥 Add to global store
             AppointmentStore.add(newAppointment)
-
-            // ✅ Mark confirmed
             _uiState.value = state.copy(
                 isConfirmed = true,
                 createdAppointmentId = newAppointment.id
@@ -296,7 +293,8 @@ class BookingViewModel : ViewModel() {
     fun onBack() {
         _uiState.value = _uiState.value.copy(
             step = when (_uiState.value.step) {
-                BookingStep.DATE -> BookingStep.DATE
+                BookingStep.CONSULTING_TYPE -> BookingStep.CONSULTING_TYPE
+                BookingStep.DATE -> BookingStep.CONSULTING_TYPE
                 BookingStep.TIME -> BookingStep.DATE
                 BookingStep.CONFIRM -> BookingStep.TIME
             }
@@ -315,7 +313,10 @@ data class PatientDetailsUiState(
     val gender: String = "Male",
     val weight: String = "",
     val complaint: String = "",
-    val isSaved: Boolean = false
+    val isSaved: Boolean = false,
+    // Which type of patient this booking is for
+    val patientType: com.example.shedula.ui.screens.profile.PatientType =
+        com.example.shedula.ui.screens.profile.PatientType.MYSELF
 )
 
 class PatientDetailsViewModel : ViewModel() {
@@ -323,11 +324,46 @@ class PatientDetailsViewModel : ViewModel() {
     val uiState: StateFlow<PatientDetailsUiState> = _uiState.asStateFlow()
 
     fun setMode(mode: String) {
-        if (mode == "family") {
-            // If family mode, we could automatically select the first one or just leave it blank
-            // For now, staying on "New" but the UI will show chips as a prompt.
-        } else {
-            onFamilyMemberSelect(null) // Ensure New is selected
+        // Auto-select MYSELF by default and prefill basic profile info
+        onPatientTypeSelect(com.example.shedula.ui.screens.profile.PatientType.MYSELF)
+    }
+
+    fun onPatientTypeSelect(type: com.example.shedula.ui.screens.profile.PatientType) {
+        when (type) {
+            com.example.shedula.ui.screens.profile.PatientType.MYSELF -> {
+                // Auto-fill from logged-in user profile (mocked)
+                _uiState.value = _uiState.value.copy(
+                    patientType = type,
+                    name = "Rahul Teja",
+                    age = "28",
+                    gender = "Male",
+                    weight = "70",
+                    complaint = "",
+                    selectedFamilyMemberId = null
+                )
+            }
+            com.example.shedula.ui.screens.profile.PatientType.FAMILY_MEMBER -> {
+                _uiState.value = _uiState.value.copy(
+                    patientType = type,
+                    name = "",
+                    age = "",
+                    gender = "Male",
+                    weight = "",
+                    complaint = "",
+                    selectedFamilyMemberId = null
+                )
+            }
+            com.example.shedula.ui.screens.profile.PatientType.NEW_PATIENT -> {
+                _uiState.value = _uiState.value.copy(
+                    patientType = type,
+                    name = "",
+                    age = "",
+                    gender = "Male",
+                    weight = "",
+                    complaint = "",
+                    selectedFamilyMemberId = null
+                )
+            }
         }
     }
 
@@ -397,12 +433,8 @@ class AppointmentsViewModel : ViewModel() {
     val appointments = AppointmentStore.appointments
 
     fun cancelAppointment(id: String) {
-        val appointment =
-            appointments.value.find { it.id == id } ?: return
-
-        AppointmentStore.update(
-            appointment.copy(status = AppointmentStatus.CANCELLED)
-        )
+        // Cascade: cancel and shift token numbers of others in same slot
+        AppointmentStore.cancelAndReorderTokens(id)
     }
 
     fun submitFeedback(appointmentId: String, rating: Int) {

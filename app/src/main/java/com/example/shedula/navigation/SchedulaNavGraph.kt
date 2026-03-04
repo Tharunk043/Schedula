@@ -16,12 +16,13 @@ import com.example.shedula.ui.screens.reviews.*
 import com.example.shedula.ui.screens.legal.*
 import com.example.shedula.ui.screens.engagement.*
 import com.example.shedula.ui.screens.login.LoginScreen
+import com.example.shedula.ui.screens.login.SplashScreen
 import com.example.shedula.viewmodel.*
 
 @Composable
 fun SchedulaNavGraph(
     navController: NavHostController = rememberNavController(),
-    startDestination: String = Screen.Login.route
+    startDestination: String = Screen.Splash.route
 ) {
 
     // 🔥 SHARED INSTANCES FOR ENTIRE NAVGRAPH
@@ -32,6 +33,17 @@ fun SchedulaNavGraph(
         navController = navController,
         startDestination = startDestination
     ) {
+
+        // ── Splash ────────────────────────────────────────────
+        composable(Screen.Splash.route) {
+            SplashScreen(
+                onSplashDone = {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.Splash.route) { inclusive = true }
+                    }
+                }
+            )
+        }
 
         // ── Login ─────────────────────────────────────────────
         composable(Screen.Login.route) {
@@ -107,8 +119,10 @@ fun SchedulaNavGraph(
                 onPatientDetails = { mode ->
                     val appointmentId = bookingVm.uiState.value.createdAppointmentId ?: ""
                     if (mode == "reschedule") {
-                        // 🚀 Directly to success for reschedule
-                        navController.navigate(Screen.BookingSuccess.createRoute(appointmentId, isReschedule = true))
+                        // 🔄 Show reschedule confirm screen with new date/time
+                        val newDate = bookingVm.uiState.value.selectedDate
+                        val newTime = bookingVm.uiState.value.selectedTime
+                        navController.navigate(Screen.RescheduleConfirm.createRoute(appointmentId, newDate, newTime))
                     } else {
                         navController.navigate(Screen.PatientDetails.createRoute(appointmentId, mode))
                     }
@@ -148,7 +162,28 @@ fun SchedulaNavGraph(
                 onBack = { navController.popBackStack() },
                 onPaymentSuccess = { id ->
                     navController.navigate(Screen.BookingSuccess.createRoute(id)) {
-                        popUpTo(Screen.Booking.route) { inclusive = true }
+                        popUpTo(Screen.SearchDoctor.route) { inclusive = false }
+                    }
+                },
+                onNavigateToPayment = { id ->
+                    navController.navigate(Screen.Payment.createRoute(id))
+                }
+            )
+        }
+
+        // ── Payment Screen ──────────────────────────────────
+        composable(
+            route = Screen.Payment.route,
+            arguments = listOf(navArgument("appointmentId") { type = NavType.StringType })
+        ) { backStack ->
+            val appointmentId = backStack.arguments?.getString("appointmentId") ?: ""
+            com.example.shedula.ui.screens.payment.PaymentScreen(
+                appointmentId = appointmentId,
+                onBack = { navController.popBackStack() },
+                onPaymentSuccess = { id ->
+                    navController.navigate(Screen.BookingSuccess.createRoute(id)) {
+                        // Clear booking stack entirely
+                        popUpTo(Screen.SearchDoctor.route) { inclusive = false }
                     }
                 }
             )
@@ -172,7 +207,8 @@ fun SchedulaNavGraph(
                 isReschedule = isReschedule,
                 onViewAppointments = {
                     navController.navigate(Screen.MyAppointments.route) {
-                        popUpTo(Screen.SearchDoctor.route)
+                        // Back from Success always goes to SearchDoctor — never re-enters booking
+                        popUpTo(Screen.SearchDoctor.route) { inclusive = false }
                     }
                 }
             )
@@ -188,6 +224,31 @@ fun SchedulaNavGraph(
                 onBack = { navController.popBackStack() },
                 onConfirm = {
                     navController.popBackStack(Screen.MyAppointments.route, false)
+                }
+            )
+        }
+
+        // ── Reschedule Confirm ────────────────────────────────────
+        composable(
+            route = Screen.RescheduleConfirm.route,
+            arguments = listOf(
+                navArgument("appointmentId") { type = NavType.StringType },
+                navArgument("newDate") { type = NavType.StringType },
+                navArgument("newTime") { type = NavType.StringType }
+            )
+        ) { backStack ->
+            val appointmentId = backStack.arguments?.getString("appointmentId") ?: return@composable
+            val newDate = (backStack.arguments?.getString("newDate") ?: "").replace("|","/").replace("_"," ")
+            val newTime = (backStack.arguments?.getString("newTime") ?: "").replace("-",":").replace("_"," ")
+            RescheduleConfirmScreen(
+                appointmentId = appointmentId,
+                newDate = newDate,
+                newTime = newTime,
+                onBack = { navController.popBackStack() },
+                onConfirm = {
+                    navController.navigate(Screen.BookingSuccess.createRoute(appointmentId, isReschedule = true)) {
+                        popUpTo(Screen.SearchDoctor.route) { inclusive = false }
+                    }
                 }
             )
         }

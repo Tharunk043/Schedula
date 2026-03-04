@@ -78,7 +78,6 @@ object MockRepository {
             location = "Chennai",
             languages = listOf("English", "Tamil")
         ),
-
         Doctor(
             id = "D5",
             name = "Dr. Meera Kapoor",
@@ -97,7 +96,6 @@ object MockRepository {
             location = "Mumbai",
             languages = listOf("English", "Hindi")
         ),
-
         Doctor(
             id = "D6",
             name = "Dr. Sneha Nair",
@@ -116,7 +114,6 @@ object MockRepository {
             location = "Bangalore",
             languages = listOf("English", "Malayalam")
         ),
-
         Doctor(
             id = "D7",
             name = "Dr. Arjun Mehta",
@@ -135,7 +132,6 @@ object MockRepository {
             location = "Delhi",
             languages = listOf("English", "Hindi")
         ),
-
         Doctor(
             id = "D8",
             name = "Dr. Rohit Desai",
@@ -154,7 +150,6 @@ object MockRepository {
             location = "Hyderabad",
             languages = listOf("English", "Hindi")
         ),
-
         Doctor(
             id = "D9",
             name = "Dr. Kavita Joshi",
@@ -173,7 +168,6 @@ object MockRepository {
             location = "Pune",
             languages = listOf("English", "Hindi")
         ),
-
         Doctor(
             id = "D10",
             name = "Dr. Sanjay Kulkarni",
@@ -192,7 +186,6 @@ object MockRepository {
             location = "Chennai",
             languages = listOf("English", "Tamil")
         ),
-
         Doctor(
             id = "D11",
             name = "Dr. Neha Singh",
@@ -211,7 +204,6 @@ object MockRepository {
             location = "Coimbatore",
             languages = listOf("English", "Hindi")
         ),
-
         Doctor(
             id = "D12",
             name = "Dr. Imran Khan",
@@ -230,7 +222,6 @@ object MockRepository {
             location = "Gurgaon",
             languages = listOf("English", "Hindi")
         ),
-
         Doctor(
             id = "D13",
             name = "Dr. Aditi Rao",
@@ -251,39 +242,38 @@ object MockRepository {
         )
     )
 
-    // ✅ ADD THIS BACK
     val appointments = listOf(
         Appointment(
-            id = "A1",
+            id = "APT-1712345678000",
             doctorId = "D1",
             doctorName = "Dr. Ananya Sharma",
             doctorSpecialization = "Cardiologist",
             doctorInitials = "AS",
-            date = "24 Feb, 2026",
+            date = "03 March, 26",
             time = "10:30 AM",
             hospital = "Apollo Hospitals",
             consultingType = ConsultingType.CLINIC,
             patientName = "Rahul Teja",
             fee = 800,
             status = AppointmentStatus.UPCOMING,
-            tokenNumber = 12,
-            queuePosition = 3
+            paymentStatus = PaymentStatus.PAID,
+            paymentMethod = PaymentMethod.UPI
         ),
         Appointment(
-            id = "A2",
+            id = "APT-1711223344000",
             doctorId = "D3",
             doctorName = "Dr. Priya Reddy",
             doctorSpecialization = "Dermatologist",
             doctorInitials = "PR",
-            date = "15 Jan, 2026",
+            date = "15 January, 26",
             time = "04:00 PM",
             hospital = "KIMS Hospital",
             consultingType = ConsultingType.ONLINE,
             patientName = "Rahul Teja",
             fee = 600,
             status = AppointmentStatus.PAST,
-            tokenNumber = 45,
-            queuePosition = 0
+            paymentStatus = PaymentStatus.PAID,
+            paymentMethod = PaymentMethod.UPI
         )
     )
 
@@ -306,14 +296,13 @@ object MockRepository {
 
     val timeSlots = listOf(
         "09:00 AM", "09:30 AM", "10:00 AM", "10:30 AM",
-        "11:00 AM", "11:30 AM", "02:00 PM", "02:30 PM",
-        "03:00 PM", "03:30 PM", "04:00 PM", "04:30 PM"
+        "01:00 PM", "02:00 PM", "03:00 PM", "03:30 PM",
+        "05:00 PM", "05:30 PM", "06:00 PM", "06:30 PM"
     )
 
     fun getDoctorById(id: String) =
         doctors.find { it.id == id }
 
-    // ✅ FIXED FUNCTION
     fun getAppointmentById(id: String) =
         appointments.find { it.id == id }
 
@@ -323,4 +312,3 @@ object MockRepository {
                     it.specialization.contains(query, true)
         }
 }
-

@@ -213,14 +213,6 @@ private fun TimelineHistoryCard(appointment: Appointment) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-
-                Spacer(Modifier.height(4.dp))
-
-                Text(
-                    "Token #${appointment.tokenNumber}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
             }
         }
     }

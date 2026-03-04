@@ -1,6 +1,7 @@
 package com.example.shedula.navigation
 
 sealed class Screen(val route: String) {
+    object Splash : Screen("splash")
     object Login : Screen("login")
     object SearchDoctor : Screen("search_doctor")
     object DoctorProfile : Screen("doctor_profile/{doctorId}") {
@@ -18,6 +19,13 @@ sealed class Screen(val route: String) {
     }
     object ReviewDetails : Screen("review_details/{appointmentId}") {
         fun createRoute(appointmentId: String) = "review_details/$appointmentId"
+    }
+    object Payment : Screen("payment/{appointmentId}") {
+        fun createRoute(appointmentId: String) = "payment/$appointmentId"
+    }
+    object RescheduleConfirm : Screen("reschedule_confirm/{appointmentId}/{newDate}/{newTime}") {
+        fun createRoute(appointmentId: String, newDate: String, newTime: String) =
+            "reschedule_confirm/$appointmentId/${newDate.replace("/","|").replace(" ","_")}/${newTime.replace(":","-").replace(" ","_")}"
     }
     object BookingSuccess : Screen("booking_success/{appointmentId}?isReschedule={isReschedule}") {
         fun createRoute(appointmentId: String, isReschedule: Boolean = false) = 

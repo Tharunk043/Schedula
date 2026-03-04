@@ -53,10 +53,10 @@ fun FeedbackScreen(
                         Icon(Icons.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
             )
         },
-        containerColor = Color.White
+        containerColor = MaterialTheme.colorScheme.surface
     ) { padding ->
 
         if (isSubmitted) {
@@ -82,7 +82,7 @@ fun FeedbackScreen(
                     Text(
                         "Thank you for rating Dr. ${appointment.doctorName}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Grey40,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 40.dp, vertical = 8.dp)
                     )
@@ -110,7 +110,7 @@ fun FeedbackScreen(
                     modifier = Modifier
                         .size(120.dp)
                         .clip(CircleShape)
-                        .background(Blue95),
+                        .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     AvatarImage(
@@ -125,13 +125,13 @@ fun FeedbackScreen(
                 Text(
                     "How was your session with",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Grey40
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     "Dr. ${appointment.doctorName}",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
-                    color = Grey10
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
                 Spacer(Modifier.height(40.dp))
@@ -156,7 +156,7 @@ fun FeedbackScreen(
                             Icon(
                                 imageVector = if (i <= rating) Icons.Filled.Star else Icons.Outlined.StarBorder,
                                 contentDescription = null,
-                                tint = if (i <= rating) Color(0xFFFFC107) else Grey90,
+                                tint = if (i <= rating) Color(0xFFFFC107) else MaterialTheme.colorScheme.outlineVariant,
                                 modifier = Modifier.size(40.dp)
                             )
                         }
@@ -174,7 +174,7 @@ fun FeedbackScreen(
                     minLines = 4,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Blue40,
-                        unfocusedBorderColor = Grey90
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline
                     )
                 )
 

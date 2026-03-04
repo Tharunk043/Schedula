@@ -41,7 +41,7 @@ fun SavedAddressScreen(
     }
 
     Scaffold(
-        containerColor = Color(0xFFF4F6FA),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = { Text("Saved Addresses") },

@@ -1,7 +1,14 @@
 package com.example.shedula.ui.components
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.CalendarContract
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.*
+import androidx.compose.animation.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,8 +27,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shedula.data.model.*
 import com.example.shedula.ui.theme.*
+import java.text.SimpleDateFormat
+import java.util.*
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Buttons
@@ -196,7 +207,11 @@ import com.example.shedula.ui.theme.*
                         )
                         if (doctor.availableToday) {
                             Spacer(Modifier.width(8.dp))
-                            StatusChip(text = "Today", color = Green40, bgColor = Green90)
+                            StatusChip(
+                                text = "Today",
+                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                bgColor = MaterialTheme.colorScheme.tertiaryContainer
+                            )
                         }
                     }
                     Spacer(Modifier.height(2.dp))
@@ -256,9 +271,9 @@ import com.example.shedula.ui.theme.*
         val statusBg = when (appointment.status) {
             AppointmentStatus.UPCOMING -> MaterialTheme.colorScheme.primaryContainer
             AppointmentStatus.PAST -> MaterialTheme.colorScheme.surfaceVariant
-            AppointmentStatus.CANCELLED -> Color(0xFFFFEBEE)
-            AppointmentStatus.RESCHEDULED -> Color(0xFFFFF3E0)
-            AppointmentStatus.DOCTOR_CANCELLED -> Color(0xFFF3E5F5)
+            AppointmentStatus.CANCELLED -> MaterialTheme.colorScheme.errorContainer
+            AppointmentStatus.RESCHEDULED -> MaterialTheme.colorScheme.secondaryContainer
+            AppointmentStatus.DOCTOR_CANCELLED -> MaterialTheme.colorScheme.tertiaryContainer
         }
 
         val statusText = when (appointment.status) {
@@ -272,9 +287,9 @@ import com.example.shedula.ui.theme.*
         val statusColor = when (appointment.status) {
             AppointmentStatus.UPCOMING -> MaterialTheme.colorScheme.primary
             AppointmentStatus.PAST -> MaterialTheme.colorScheme.onSurfaceVariant
-            AppointmentStatus.CANCELLED -> Color(0xFFB71C1C)
-            AppointmentStatus.RESCHEDULED -> Color(0xFFE65100)
-            AppointmentStatus.DOCTOR_CANCELLED -> Color(0xFF6A1B9A)
+            AppointmentStatus.CANCELLED -> MaterialTheme.colorScheme.onErrorContainer
+            AppointmentStatus.RESCHEDULED -> MaterialTheme.colorScheme.onSecondaryContainer
+            AppointmentStatus.DOCTOR_CANCELLED -> MaterialTheme.colorScheme.onTertiaryContainer
         }
     
         Card(
@@ -321,18 +336,30 @@ import com.example.shedula.ui.theme.*
                     Spacer(Modifier.weight(1f))
                     InfoRow(icon = Icons.Outlined.AccessTime, label = appointment.time)
                 }
-                Spacer(Modifier.height(6.dp))
-                Row {
-                    InfoRow(
-                        icon = Icons.Outlined.ConfirmationNumber,
-                        label = "Token #${appointment.tokenNumber}"
-                    )
-                    Spacer(Modifier.weight(1f))
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     InfoRow(
                         icon = if (appointment.consultingType == ConsultingType.ONLINE)
                             Icons.Outlined.VideoCameraFront else Icons.Outlined.LocalHospital,
                         label = appointment.consultingType.name.lowercase().replaceFirstChar { it.uppercase() }
                     )
+                    
+                    if (appointment.status == AppointmentStatus.CANCELLED && appointment.refundStatus != RefundStatus.NOT_APPLICABLE) {
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(modifier = Modifier.size(6.dp).background(
+                                when(appointment.refundStatus) {
+                                    RefundStatus.COMPLETED -> Color(0xFF4CAF50)
+                                    RefundStatus.FAILED -> MaterialTheme.colorScheme.error
+                                    else -> MaterialTheme.colorScheme.primary
+                                }, CircleShape))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                "Refund: ${appointment.refundStatus.name.lowercase().replaceFirstChar { it.uppercase() }}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -659,4 +686,337 @@ import com.example.shedula.ui.theme.*
                 ),
             content = content
         )
+    }
+    // ─────────────────────────────────────────────────────────────────────────────
+    // External Integrations (Intents)
+    // ─────────────────────────────────────────────────────────────────────────────
+
+    fun openGoogleMaps(context: Context, hospitalName: String) {
+        val gmmIntentUri = Uri.parse("geo:0,0?q=${Uri.encode(hospitalName)}")
+        val mapIntent = Intent(Intent.ACTION_VIEW, gmmIntentUri)
+        mapIntent.setPackage("com.google.android.apps.maps")
+        if (mapIntent.resolveActivity(context.packageManager) != null) {
+            context.startActivity(mapIntent)
+        } else {
+            // Fallback to browser
+            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=${Uri.encode(hospitalName)}"))
+            context.startActivity(browserIntent)
+        }
+    }
+
+    fun addToCalendar(context: Context, appointment: Appointment) {
+        try {
+            // Match the format used in ViewModels ("dd MMMM, yy") + time ("hh:mm a")
+            val sdf = SimpleDateFormat("dd MMMM, yy hh:mm a", Locale.getDefault())
+            val fullDateString = "${appointment.date} ${appointment.time}"
+            val date = sdf.parse(fullDateString)
+            
+            val startTime = date?.time ?: System.currentTimeMillis()
+            val endTime = startTime + (30 * 60 * 1000) // 30 min duration
+
+            val intent = Intent(Intent.ACTION_INSERT).apply {
+                data = CalendarContract.Events.CONTENT_URI
+                putExtra(CalendarContract.Events.TITLE, "Doctor Visit: ${appointment.doctorName}")
+                putExtra(CalendarContract.Events.DESCRIPTION, "Appointment ID: ${appointment.id}\nSpecialization: ${appointment.doctorSpecialization}")
+                putExtra(CalendarContract.Events.EVENT_LOCATION, appointment.hospital)
+                putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, startTime)
+                putExtra(CalendarContract.EXTRA_EVENT_END_TIME, endTime)
+                // For better compatibility
+                putExtra("allDay", false)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            // Fallback for just opening the calendar if parsing fails
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                data = Uri.parse("content://com.android.calendar/time/${System.currentTimeMillis()}")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────────
+    // Hospital Map Placeholder
+    // ─────────────────────────────────────────────────────────────────────────────
+    
+    @Composable
+    fun HospitalMap(
+        hospitalName: String,
+        modifier: Modifier = Modifier
+    ) {
+        val context = LocalContext.current
+        Card(
+            modifier = modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column {
+                // Map Area
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(160.dp)
+                        .background(Color(0xFFE1F5FE))
+                        .clickable { openGoogleMaps(context, hospitalName) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val strokeWidth = 8.dp.toPx()
+                        val roadColor = Color.White
+                        drawLine(roadColor, androidx.compose.ui.geometry.Offset(0f, size.height * 0.6f), androidx.compose.ui.geometry.Offset(size.width, size.height * 0.6f), strokeWidth)
+                        drawLine(roadColor, androidx.compose.ui.geometry.Offset(size.width * 0.4f, 0f), androidx.compose.ui.geometry.Offset(size.width * 0.4f, size.height), strokeWidth)
+                    }
+                    
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primary,
+                            shadowElevation = 4.dp
+                        ) {
+                            Icon(
+                                Icons.Default.LocalHospital,
+                                contentDescription = null,
+                                modifier = Modifier.padding(8.dp).size(24.dp),
+                                tint = Color.White
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = Color.White,
+                            shadowElevation = 2.dp
+                        ) {
+                            Text(
+                                hospitalName,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+                
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Location", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(hospitalName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                    }
+                    Button(
+                        onClick = { openGoogleMaps(context, hospitalName) },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.primary)
+                    ) {
+                        Icon(Icons.Outlined.Directions, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Directions", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    fun RefundProgress(
+        status: RefundStatus,
+        modifier: Modifier = Modifier
+    ) {
+        if (status == RefundStatus.NOT_APPLICABLE) return
+
+        val steps = listOf("Requested", "Processing", "Completed")
+        val currentStep = when (status) {
+            RefundStatus.PENDING -> 0
+            RefundStatus.PROCESSING -> 1
+            RefundStatus.COMPLETED -> 2
+            RefundStatus.FAILED -> 1
+            else -> 0
+        }
+
+        val infiniteTransition = rememberInfiniteTransition(label = "wave")
+        val waveScale by infiniteTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.6f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1200, easing = LinearOutSlowInEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "scale"
+        )
+        val waveAlpha by infiniteTransition.animateFloat(
+            initialValue = 0.6f,
+            targetValue = 0f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1200, easing = LinearOutSlowInEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "alpha"
+        )
+
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp)
+        ) {
+            Text(
+                "Refund Progress",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
+
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                // Background Connector Lines
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp) // Half of circle size (32/2)
+                        .padding(horizontal = 30.dp), // Balance for text centered under circles
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    repeat(steps.size - 1) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(3.dp)
+                                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        )
+                    }
+                }
+
+                // Animated Foreground Connector Lines
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp)
+                        .padding(horizontal = 30.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    repeat(steps.size - 1) { index ->
+                        val progress by animateFloatAsState(
+                            targetValue = if (index < currentStep) 1f else 0f,
+                            animationSpec = tween(durationMillis = 1000, easing = LinearOutSlowInEasing)
+                        )
+                        Box(modifier = Modifier.weight(1f).height(3.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .fillMaxWidth(progress)
+                                    .background(Color(0xFF4CAF50))
+                            )
+                        }
+                    }
+                }
+
+                // Pins and Labels
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    steps.forEachIndexed { index, title ->
+                        val isActive = index <= currentStep
+                        val isCurrentStep = index == currentStep && status != RefundStatus.COMPLETED && status != RefundStatus.FAILED
+                        val isCompleted = index < currentStep || (index == 2 && status == RefundStatus.COMPLETED)
+                        
+                        val pinColor by animateColorAsState(
+                            targetValue = if (isActive) Color(0xFF4CAF50) else MaterialTheme.colorScheme.outlineVariant,
+                            animationSpec = tween(500)
+                        )
+
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.width(75.dp) // Balanced width for labels
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                // Wave Animation for current step (fixed layout jitter with graphicsLayer)
+                                if (isCurrentStep) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .graphicsLayer {
+                                                scaleX = waveScale
+                                                scaleY = waveScale
+                                            }
+                                            .clip(CircleShape)
+                                            .background(pinColor.copy(alpha = waveAlpha))
+                                    )
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .background(pinColor),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (isCompleted) {
+                                        Icon(Icons.Default.Check, null, modifier = Modifier.size(18.dp), tint = Color.White)
+                                    } else {
+                                        Text(
+                                            "${index + 1}",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = if (isActive) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                            
+                            Spacer(Modifier.height(8.dp))
+                            
+                            Text(
+                                title,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Medium,
+                                color = if (isActive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            }
+            
+            if (status == RefundStatus.PROCESSING) {
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+
+                    Text(
+                        "Refund will takes 3-5 business days.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            
+            if (status == RefundStatus.FAILED) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "⚠️ Refund encountered an issue. Please contact support.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+
+    @Composable
+    fun DetailItem(label: String, value: String) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
+            Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
+        }
     }

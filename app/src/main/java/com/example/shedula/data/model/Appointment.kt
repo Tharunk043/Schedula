@@ -1,7 +1,10 @@
 package com.example.shedula.data.model
 
-enum class AppointmentStatus { UPCOMING, PAST, CANCELLED ,RESCHEDULED,DOCTOR_CANCELLED}
+enum class AppointmentStatus { UPCOMING, PAST, CANCELLED, RESCHEDULED, DOCTOR_CANCELLED }
 enum class ConsultingType { CLINIC, ONLINE }
+enum class PaymentStatus { PAID, PENDING }
+enum class PaymentMethod { UPI, CLINIC, NOT_SET }
+enum class RefundStatus { NOT_APPLICABLE, PENDING, PROCESSING, COMPLETED, FAILED }
 
 data class Appointment(
     val id: String,
@@ -20,7 +23,9 @@ data class Appointment(
     val complaint: String? = null,
     val fee: Int,
     val status: AppointmentStatus,
-    val tokenNumber: Int,
-    val queuePosition: Int,
+    val paymentStatus: PaymentStatus = PaymentStatus.PENDING,
+    val paymentMethod: PaymentMethod = PaymentMethod.NOT_SET,
+    val refundStatus: RefundStatus = RefundStatus.NOT_APPLICABLE,
+    val refundId: String? = null,
     val rating: Int? = null
 )

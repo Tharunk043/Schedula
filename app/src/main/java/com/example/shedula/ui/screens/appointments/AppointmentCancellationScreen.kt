@@ -49,11 +49,11 @@ fun AppointmentCancellationScreen(
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.surface
                 )
             )
         },
-        containerColor = Color.White
+        containerColor = MaterialTheme.colorScheme.surface
     ) { padding ->
         Column(
             modifier = Modifier
@@ -69,8 +69,8 @@ fun AppointmentCancellationScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.dp, Grey95)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),
@@ -89,18 +89,10 @@ fun AppointmentCancellationScreen(
                             appointment.doctorName,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Grey10
+                            color = MaterialTheme.colorScheme.onSurface
                         )
-                        Text(
-                            appointment.doctorSpecialization,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Grey40
-                        )
-                        Text(
-                            appointment.hospital,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Grey40
-                        )
+                        Text(appointment.doctorSpecialization, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(appointment.hospital, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -112,10 +104,9 @@ fun AppointmentCancellationScreen(
                 DetailItem(label = "Date & Hour", value = "${appointment.date} / ${appointment.time}")
                 DetailItem(label = "Location", value = appointment.hospital)
                 DetailItem(label = "Fees", value = "₹${appointment.fee}")
-                DetailItem(label = "Token No.", value = "#${appointment.tokenNumber}")
             }
 
-            HorizontalDivider(color = Grey95)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             // 👤 Patient Details Section
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -163,8 +154,8 @@ fun AppointmentCancellationScreen(
                     modifier = Modifier.fillMaxWidth().height(54.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFFFCDD2), // Light Red/Pinkish as in Figma
-                        contentColor = Color(0xFFD32F2F)    // Dark Red
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
                     )
                 ) {
                     Text("Confirm Cancellation", fontWeight = FontWeight.Bold)
@@ -177,7 +168,7 @@ fun AppointmentCancellationScreen(
 @Composable
 private fun DetailItem(label: String, value: String) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = Grey40, fontWeight = FontWeight.Medium)
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = Grey10, fontWeight = FontWeight.Medium)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
     }
 }

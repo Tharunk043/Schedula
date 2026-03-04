@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Shedula" parent="android:Theme.Material.Light.NoActionBar" />
+    <!--
+        Launch theme used by the core-splashscreen library.
+        The system splash is dismissed only AFTER Compose draws its first frame
+        (MainActivity uses setKeepOnScreenCondition with a ViewTreeObserver).
+        windowSplashScreenBackground is Blue40 so there is zero colour mismatch.
+    -->
+    <style name="Theme.Shedula" parent="Theme.SplashScreen">
+        <item name="postSplashScreenTheme">@style/Theme.Shedula.Main</item>
+        <item name="windowSplashScreenBackground">#2474FD</item>
+        <!-- Transparent icon → system splash shows NO logo before our Compose splash -->
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_transparent</item>
+    </style>
+
+    <!-- Real app theme applied once the splash exits. -->
+    <style name="Theme.Shedula.Main" parent="android:Theme.Material.Light.NoActionBar" />
+
 </resources>
